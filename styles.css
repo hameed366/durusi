@@ -253,3 +253,34 @@ body{transition:background-color .5s}
 .practice-record b{display:block}
 
 .envbar{background:#b45309;color:#fff;text-align:center;font-weight:800;font-size:13px;padding:6px 10px;border-radius:10px;margin-bottom:10px}
+
+/* ===== الثيم الزيتوني (فاتح وليلي) من Durosi-gpt 1.3.0 ===== */
+:root[data-skin="pro"]{
+ --bg:#F7F5EF;--bg2:#E5EBDD;--panel:#FFFEFA;--panel2:#E5EBDD;--line:#D4D9CD;--fg:#252B26;--muted:#575F55;--accent:#344E3C;--accent2:#536F50;--accent-hi:#344E3C;--on-accent:#FFFFFF;--gold-grad:var(--accent);--prim-grad:var(--accent);--glow1:var(--bg);--glow2:var(--bg);--bgEnd:var(--bg);--accent-soft:#E5EBDD;--accent-glow:#A8B8A4;--track:#D4D9CD;--deep:#F0F1E8;--card:var(--panel);--soft:#252B26;--shade:#F0F1E8;--chip:#E5EBDD;--open-bg:var(--panel);--open-line:var(--accent);--lesson-bg:var(--panel);--lesson-sub:#575F55;--input:var(--panel);--veil:rgba(37,43,38,.48);--sheet:var(--panel);--grip:#939C8E;--nav:var(--panel);--navtx:#575F55;--ok:#28643D;--pro-copper:#85502F;--pro-danger:#9A362C;--pro-error-bg:#F9E5DF;--pro-success-bg:#E5EBDD;color-scheme:light
+}
+:root[data-skin="pro-night"]{
+ --bg:#1B251F;--bg2:#28382D;--panel:#233029;--panel2:#314237;--line:#526557;--fg:#F7F5EF;--muted:#B9C8BA;--accent:#AFC5A5;--accent2:#83A77F;--accent-hi:#D0E2C9;--on-accent:#202C23;--gold-grad:var(--accent);--prim-grad:var(--accent);--glow1:var(--bg);--glow2:var(--bg);--bgEnd:var(--bg);--accent-soft:#314237;--accent-glow:#657A66;--track:#526557;--deep:#1B251F;--card:var(--panel);--soft:var(--fg);--shade:#25362A;--chip:#314237;--open-bg:var(--panel);--open-line:var(--accent);--lesson-bg:var(--panel);--lesson-sub:var(--muted);--input:var(--panel);--veil:rgba(0,0,0,.55);--sheet:var(--panel);--grip:#8A9B89;--nav:var(--panel);--navtx:var(--muted);--ok:#A9D9AD;--pro-copper:#E7B58B;--pro-danger:#FFC0B6;--pro-error-bg:#50332F;--pro-success-bg:#314237;color-scheme:dark
+}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) body{background:var(--bg);background-image:none}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) #magic{display:none}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) :is(.card,.item,.btn,.pill-btn,.iconbtn,.ghost,.tabs,.tabs button,.skin,.sheet){border-radius:6px}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .journey-kicker{color:var(--pro-copper);letter-spacing:.03em}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .journey-meter{background:none;border:0;border-block-start:2px solid var(--accent);border-radius:0;padding:12px 0}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .journey-empty{border-radius:0;border:0;border-block-end:1px solid var(--line);padding:12px 0}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .cont{background:var(--panel);border-radius:5px;border:1px solid var(--line);border-inline-start:4px solid var(--accent)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .cont .disc svg{fill:var(--accent)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .iconbtn{background:var(--panel)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .player:not(.embed){background:var(--deep)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .player .pb{background:var(--panel2)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .player .pb svg{fill:none;color:var(--accent)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .player a{color:var(--on-accent)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .btn.okb{background:var(--ok);color:var(--on-accent)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .ghost.danger,:root:is([data-skin="pro"],[data-skin="pro-night"]) [data-act="delL"],:root:is([data-skin="pro"],[data-skin="pro-night"]) [data-act="reset"]{color:var(--pro-danger)!important;border-color:var(--pro-danger)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .opt.right{background:var(--pro-success-bg);border-color:var(--ok)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .opt.wrong{background:var(--pro-error-bg);border-color:var(--pro-danger)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav .in{background:var(--panel);border:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav button.on{color:var(--accent-hi);background:var(--accent-soft);border-radius:5px}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .tabs button[aria-selected="true"],:root:is([data-skin="pro"],[data-skin="pro-night"]) .btn.primary{color:var(--on-accent);background:var(--accent)}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) .skin .dot{border-radius:5px;box-shadow:none}
+@media(min-width:1024px){:root:is([data-skin="pro"],[data-skin="pro-night"]) body{padding-inline-start:218px}:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav{position:fixed;inset:0 0 0 auto;width:218px;padding:24px 12px;background:var(--panel);border-inline-end:1px solid var(--line)}:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav .in{display:flex;flex-direction:column;align-items:stretch;border:0;border-radius:0;gap:8px;margin-top:80px}:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav button{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;font-size:15px}:root:is([data-skin="pro"],[data-skin="pro-night"]) .app{max-width:1120px;padding-block-end:32px}}
+:root:is([data-skin="pro"],[data-skin="pro-night"]) #magic{display:none}
