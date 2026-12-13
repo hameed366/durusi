@@ -403,6 +403,111 @@
   {
    "feature": "رفع فيديو، جدولة النشر، بنك أسئلة حقيقي، أولياء الأمور، اشتراكات، تقارير",
    "status": "MISSING"
+  },
+  {
+   "feature": "مشغّل الفيديو: سرعة، ±١٠ث، استئناف، إكمال ٩٠٪، التالي تلقائيًا (mp4)",
+   "status": "IMPLEMENTED",
+   "evidence": "Playwright + فيديو mp4 محلي"
+  },
+  {
+   "feature": "مشغّل: ملء الشاشة، جودات mp4 يدوية، ترجمة VTT، فصول زمنية",
+   "status": "IMPLEMENTED_UNVERIFIED_LIVE",
+   "evidence": "منطق الفصول والجودات: tests/logic؛ الواجهة بلا اختبار على جهاز iOS/Android حقيقي"
+  },
+  {
+   "feature": "مشغّل: YouTube (سرعة/تقديم/استئناف عبر IFrame API)",
+   "status": "IMPLEMENTED_UNVERIFIED_LIVE",
+   "evidence": "غير مُختبر حيًا: لا اتصال في بيئة المساعد؛ تحليل الروابط مُختبر"
+  },
+  {
+   "feature": "مشغّل: Vimeo (postMessage)",
+   "status": "IMPLEMENTED_UNVERIFIED_LIVE",
+   "evidence": "معالج الرسائل مُختبر بمحاكاة؛ التشغيل الحي غير مُختبر"
+  },
+  {
+   "feature": "مشغّل: Google Drive",
+   "status": "IMPLEMENTED",
+   "evidence": "معاينة فقط: لا تحكّم ولا استئناف (موثّق)"
+  },
+  {
+   "feature": "جدولة النشر محمية بالقواعد (request.time)",
+   "status": "IMPLEMENTED",
+   "evidence": "6 اختبارات محاكي PASS على GitHub Actions؛ حدّ: الاستعلام الجماعي مرفوض، القراءة بـ get منفرد"
+  },
+  {
+   "feature": "وضع المنصة FREE/HYBRID (PAID مُجهّز ومعطّل)",
+   "status": "IMPLEMENTED",
+   "evidence": "اختبارات قواعد + واجهة؛ الافتراضي hybrid حتى يبدّله المدير"
+  },
+  {
+   "feature": "خطط اشتراك مستقبلية بالدينار (عرض فقط، دفع غير مفعّل)",
+   "status": "IMPLEMENTED",
+   "evidence": "واجهة الإدارة؛ لا بوابة دفع ولا بيانات بطاقات"
+  },
+  {
+   "feature": "بنك الأسئلة: تصنيف دولة/منهج/صف/فصل/مادة/وحدة/درس/صعوبة",
+   "status": "IMPLEMENTED",
+   "evidence": "قواعد + tests/logic + واجهة المعلم (إضافة/تعديل/حذف/استيراد جماعي/تصدير)"
+  },
+  {
+   "feature": "الاختبارات التفاعلية: تصحيح تلقائي، تغذية راجعة، سجل محاولات، دروس تحتاج مراجعة",
+   "status": "IMPLEMENTED",
+   "evidence": "Playwright: جلسة كاملة 3/6 وتسجيل المحاولة"
+  },
+  {
+   "feature": "حسابات أولياء الأمور: ربط بكود مؤقت (٢٤ ساعة، مرة واحدة)",
+   "status": "IMPLEMENTED",
+   "evidence": "6 اختبارات قواعد PASS + Playwright (الربط والتقرير)"
+  },
+  {
+   "feature": "تقارير ولي الأمر: إنجاز/مشاهدة/اختبارات",
+   "status": "IMPLEMENTED",
+   "evidence": "Playwright + tests/logic (childReport)"
+  },
+  {
+   "feature": "إحصائيات المدير/المعلم + تصدير CSV",
+   "status": "IMPLEMENTED",
+   "evidence": "Playwright + tests/logic؛ نطاق المعلم مقيّد بصفوفه ومواده؛ حماية حقن الصيغ"
+  },
+  {
+   "feature": "لوحة تحكم موسّعة (الأسئلة، الكتب، إحصائيات، المنصة)",
+   "status": "IMPLEMENTED",
+   "evidence": "Playwright أدوار admin/teacher"
+  },
+  {
+   "feature": "استيراد الكتب: نص → وحدات/دروس/فقرات مع مراجعة وتعديل",
+   "status": "IMPLEMENTED",
+   "evidence": "Playwright + tests/logic؛ PDF غير مدعوم"
+  },
+  {
+   "feature": "نسخة الطالب الاحتياطية: ربط بمعرّف الحساب + بصمة سلامة",
+   "status": "IMPLEMENTED",
+   "evidence": "Playwright: رفض نسخة حساب آخر وملف معدّل"
+  },
+  {
+   "feature": "عزل البيانات: طالب/ولي أمر/غريب",
+   "status": "IMPLEMENTED",
+   "evidence": "4 اختبارات قواعد إضافية PASS (30/30)"
+  },
+  {
+   "feature": "ثنائية اللغة عربي/إنجليزي RTL/LTR (واجهات الملحقات)",
+   "status": "IMPLEMENTED",
+   "evidence": "فحص 128 شاشة بلا فيض؛ محتوى المنهج الافتراضي يبقى عربيًا"
+  },
+  {
+   "feature": "رفع فيديو (Storage)",
+   "status": "BLOCKED_BY_COST",
+   "evidence": "يتطلب Blaze؛ الفيديو روابط خارجية"
+  },
+  {
+   "feature": "تحقق جدولة من الخادم بلا Blaze",
+   "status": "PARTIAL",
+   "evidence": "القواعد تحمي الروابط المجدولة؛ بيانات العنوان/الوقت العامة مرئية"
+  },
+  {
+   "feature": "تطبيقات المتاجر",
+   "status": "PARKED",
+   "evidence": "قرار المالك: الموقع فقط الآن"
   }
  ]
 }

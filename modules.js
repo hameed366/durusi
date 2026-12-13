@@ -195,7 +195,7 @@ function vFamily(){
  loadFamily();
  if(FAM.busy&&!FAM.links)return '<div class="spin" style="margin-top:40px"></div>';
  const links=FAM.links||[];
- return `<div class="sec-head" style="margin-top:0"><div><h1 style="font-size:24px">أسرتي</h1><div class="muted">متابعة أبنائك: المشاهدة والإنجاز والاختبارات</div></div><button class="pill-btn" data-act="famLink">+ ربط ابن/ابنة</button></div>
+ return `<div class="sec-head" style="margin-top:0"><div><h1 style="font-size:24px">أسرتي</h1><div class="muted">متابعة أبنائك: المشاهدة والإنجاز والاختبارات</div></div><button class="pill-btn" data-act="famLink">+ ربط</button></div>
  ${links.length?links.map(l=>{const k=FAM.kids[l.student]||{user:{},prog:{}},g=k.user.grade||10;
   const totals={};subjectsFor(g).forEach(sid=>{const C=contentG(g,sid);totals[sid]=[1,2].reduce((t,s)=>t+C[s].reduce((x,u)=>x+u.lessons.length,0),0)});
   const r=childReport(g,k.prog,totals),up=toDate(k.prog.updatedAt);
@@ -276,7 +276,7 @@ const BK={ck:'',sem:'',unit:'',diff:'',q:'',country:'',curriculum:''};
 function staffCks(){return isAdmin()?GRADES.flatMap(g=>subjectsFor(g).map(s=>ckeyG(g,s))):(ME.subjects||[])}
 function dashBank(){
  const cks=staffCks();if(!cks.length)return '<div class="empty">لم يحدد لك المدير مواد بعد</div>';
- if(!cks.includes(BK.ck))BK.ck=cks[0];
+ if(!cks.includes(BK.ck))BK.ck=cks.find(c=>c===ckeyG(S.grade,'math'))||cks.find(c=>parseCk(c).g===S.grade)||cks[0];
  const p=parseCk(BK.ck);loadBank(BK.ck).then(()=>{if(V.view==='dash'&&ADM.tab==='bank'&&!BK._r){BK._r=BK.ck;softRender()}});if(BK._r&&BK._r!==BK.ck)BK._r=null;
  const C=contentG(p.g,p.sid),units=[...C[1],...C[2]],list=filterBank(BANK[BK.ck]||[],BK);
  const sel=(id,val,opts,all)=>`<select id="${id}" aria-label="${all}"><option value="">${all}</option>${opts.map(([k,n])=>`<option value="${esc(k)}" ${String(val)===String(k)?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
@@ -365,7 +365,7 @@ const BKI={ck:'',units:null,msg:''};
 function bookToContent(units,stamp){
  return units.map((u,i)=>({id:`${BKI.sid||'x'}-b${stamp}-u${i}`,title:u.title,free:true,lessons:u.lessons.map((l,j)=>{const body=l.paras.join('\n\n').slice(0,20000);return{id:`${BKI.sid||'x'}-b${stamp}-u${i}-l${j}`,title:l.title,type:'text',dur:Math.max(1,Math.round(body.split(/\s+/).length/150))+' د',url:'',body}})}))}
 function dashBooks(){
- const cks=staffCks();if(!cks.length)return '<div class="empty">لم يحدد لك المدير مواد بعد</div>';if(!cks.includes(BKI.ck))BKI.ck=cks[0];
+ const cks=staffCks();if(!cks.length)return '<div class="empty">لم يحدد لك المدير مواد بعد</div>';if(!cks.includes(BKI.ck))BKI.ck=cks.find(c=>c===ckeyG(S.grade,'math'))||cks.find(c=>parseCk(c).g===S.grade)||cks[0];
  if(!BKI.units)return `<div class="card"><b style="font-family:var(--display)">استيراد كتاب دراسي</b><div class="muted" style="font-size:14px;margin:4px 0 10px">الصق نص الكتاب أو اختر ملفًا نصيًا (.txt / .md). العناوين: «# الوحدة…» أو «الوحدة …» للوحدات، و«## …» أو «الدرس …» للدروس، وما عداها فقرات. تأكد أنك تملك حق استخدام المحتوى. ملفات PDF غير مدعومة هنا؛ انسخ النص منها.</div>
  <label for="bik" style="margin-top:0">الصف والمادة</label><select id="bik">${cks.map(ck=>{const q=parseCk(ck);return `<option value="${ck}" ${ck===BKI.ck?'selected':''}>الصف ${q.g} · ${SUBJ[q.sid]?SUBJ[q.sid].name:q.sid}</option>`}).join('')}</select>
  <label for="bit">النص</label><textarea id="bit" rows="8" dir="auto" placeholder="# الوحدة الأولى&#10;## الدرس الأول&#10;الفقرة الأولى…"></textarea><div class="muted" id="bimsg" role="alert" style="margin-top:6px">${esc(BKI.msg)}</div>

@@ -1,6 +1,7 @@
 /* نظام اللغة: عربي (الأصل) وإنجليزي. يترجم النصوص الظاهرة بعد كل رسم حسب قاموس، ويبدّل dir/lang.
    ما لا يوجد في القاموس يبقى بالعربية (لا يختفي). نسبة التغطية تُقاس بـ tests/i18n-coverage.mjs */
 window.EN={
+ "+ ربط":"+ Link",
  "أضف الرابط من زر التعديل بالأسفل":"Add the link with the edit button below",
  "إدخال كود التفعيل":"Enter activation code",
  "التجربة المجانية متاحة. لفتح كل الدروس أدخل كود التفعيل":"The free trial is available. Enter an activation code to unlock all lessons.",
