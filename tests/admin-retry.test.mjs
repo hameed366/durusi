@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src = fs.readFileSync('app.js', 'utf8');
+const m = src.match(/async function syncToken[\s\S]*?\nasync function adminRetry[^\n]*\n/);
+assert.ok(m, 'syncToken/adminRetry غير موجودتين');
+let ME = { email: 'a@x.com', verified: false }, refreshed = 0;
+const auth = { currentUser: { emailVerified: true, reload: async () => {}, getIdTokenResult: async () => ({ claims: { email_verified: refreshed > 0 } }), getIdToken: async (f) => { if (f) refreshed++; } } };
+const isAdminEmail = () => ME.email === 'a@x.com';
+const adminRetry = new Function('ME', 'auth', 'isAdminEmail', m[0] + ';return adminRetry;')(ME, auth, isAdminEmail);
+let calls = 0;
+assert.equal(await adminRetry(async () => { calls++; if (calls === 1) { const e = new Error('d'); e.code = 'permission-denied'; throw e; } return 'ok'; }), 'ok');
+assert.equal(calls, 2); assert.equal(refreshed, 1);
+console.log('PASS admin-retry');
