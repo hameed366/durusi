@@ -1,7 +1,10 @@
 # يجلب tesseract.js (OCR محلي) من npm داخل GitHub Actions (حيث الشبكة متاحة) ويضعه في vendor/tesseract ثم يرفعه إلى الفرع.
-# تشغيل يدوي فقط. لا خدمات مدفوعة ولا أسرار.
+# يعمل عند تعديل هذا الملف على فرع التطوير فقط (التشغيل اليدوي يتطلب وجود الملف في main وهو ممنوع الآن). لا خدمات مدفوعة ولا أسرار.
 name: vendor-ocr
-on: workflow_dispatch
+on:
+  push:
+    branches: [dev/phase1-admin-token]
+    paths: ['.github/workflows/vendor-ocr.yml']
 permissions: { contents: write }
 jobs:
   vendor:
