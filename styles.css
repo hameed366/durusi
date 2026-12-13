@@ -284,3 +284,7 @@ body{transition:background-color .5s}
 :root:is([data-skin="pro"],[data-skin="pro-night"]) .skin .dot{border-radius:5px;box-shadow:none}
 @media(min-width:1024px){:root:is([data-skin="pro"],[data-skin="pro-night"]) body{padding-inline-start:218px}:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav{position:fixed;inset:0 0 0 auto;width:218px;padding:24px 12px;background:var(--panel);border-inline-end:1px solid var(--line)}:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav .in{display:flex;flex-direction:column;align-items:stretch;border:0;border-radius:0;gap:8px;margin-top:80px}:root:is([data-skin="pro"],[data-skin="pro-night"]) .nav button{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;font-size:15px}:root:is([data-skin="pro"],[data-skin="pro-night"]) .app{max-width:1120px;padding-block-end:32px}}
 :root:is([data-skin="pro"],[data-skin="pro-night"]) #magic{display:none}
+
+.langsw{display:flex;justify-content:center;margin:12px 0}.ghost[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+:root[dir=ltr] .nav .in,:root[dir=ltr] .card,:root[dir=ltr] h1,:root[dir=ltr] h2{text-align:start}
+:root[dir=ltr] .item>svg:last-child,:root[dir=ltr] .library-row>svg:last-child{transform:scaleX(-1)}

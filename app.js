@@ -11,6 +11,15 @@ const CONFIGURED=!!(FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey);
 const GRADES=[6,7,8,9,10,11,12];
 let installEvt=null;
 
+
+/* ---------- اللغة ---------- */
+const LANGK='durusi_lang';
+function getLang(){try{return localStorage.getItem(LANGK)||'ar'}catch(e){return'ar'}}
+function setLang(l){try{localStorage.setItem(LANGK,l)}catch(e){}i18n.set(l);render()}
+const langSwitch=()=>`<div class="langsw"><button class="ghost" data-act="lang" data-v="${getLang()==='en'?'ar':'en'}">${getLang()==='en'?'العربية':'English'}</button></div>`;
+const langCard=()=>`<div class="card"><b style="font-family:var(--display)">اللغة</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="ghost" data-act="lang" data-v="ar" aria-pressed="${getLang()==='ar'}">العربية</button><button class="ghost" data-act="lang" data-v="en" aria-pressed="${getLang()==='en'}">English</button></div></div>`;
+i18n.set(getLang());
+
 /* ---------- state ---------- */
 let AUTH='loading',ME=null,auth=null,db=null,unsubMe=null,unsubGrade={},PENDING=null;
 const CONTENT={},URLS={},URLS_LOADED={};
@@ -217,6 +226,7 @@ function vAccount(){
  ${isTeacher()?`<div class="card"><b style="font-family:var(--display)">موادك</b><div class="chips">${(ME.subjects||[]).map(ck=>`<button class="chip" data-act="openCk" data-v="${ck}">${esc(ckName(ck))}</button>`).join('')||'<span class="muted">لم يحدد لك المدير مواد بعد</span>'}</div></div>`:''}
  <div class="card"><label for="nm" style="margin-top:0">الاسم</label><input id="nm" value="${esc(ME.name)}"><label for="gr">${isStaff()?'الصف المعروض':'الصف'}</label><select id="gr">${GRADES.map(g=>`<option value="${g}" ${g===S.grade?'selected':''}>الصف ${g}</option>`).join('')}</select>
  <div style="margin-top:14px"><button class="btn primary" data-act="saveAcc">حفظ</button></div></div>
+ ${langCard()}
  <div class="card"><b style="font-family:var(--display)">ألوان المنصة ✦</b><div class="muted" style="font-size:14px">اختر الثيم اللي يعجبك</div>${skinGrid()}</div>
  ${standalone()?'':`<div class="card"><div class="switch"><div><b style="font-family:var(--display)">تثبيت التطبيق</b><div class="muted" style="font-size:14px">أضف دروسي إلى الشاشة الرئيسية ليعمل كتطبيق</div></div><button class="btn primary" data-act="install">تثبيت</button></div></div>`}
  <div class="card"><b style="font-family:var(--display)">إعادة ضبط التقدّم</b><div class="muted" style="font-size:14px;margin-bottom:10px">يمسح الدروس المكتملة والمحفوظات لهذا الصف</div><button class="btn" style="color:#fecaca" data-act="reset">${V.confirm==='reset'?'اضغط مرة أخرى للتأكيد':'إعادة الضبط'}</button></div>
@@ -372,9 +382,9 @@ const normCode=s=>{const t=s.toUpperCase().replace(/[^A-Z0-9]/g,'');return t.len
 async function copyText(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok||'تم النسخ')}catch(e){sheet(`<h2>انسخ النص</h2><textarea id="cpt" rows="8" dir="ltr" readonly>${esc(txt)}</textarea>`);const t=document.getElementById('cpt');t.focus();t.select()}}
 
 /* ---------- sheets ---------- */
-function sheet(html){document.getElementById('layer').innerHTML=`<div class="veil" data-act="close"><div class="sheet" role="dialog"><div class="grip"></div>${html}</div></div>`}
+function sheet(html){document.getElementById('layer').innerHTML=`<div class="veil" data-act="close"><div class="sheet" role="dialog"><div class="grip"></div>${html}</div></div>`;i18n.apply(document.getElementById('layer'))}
 function closeSheet(){document.getElementById('layer').innerHTML=''}
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=i18n.lang()==='en'?i18n.tr(m):m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 function showErr(id,m){const e=document.getElementById(id);if(e){e.textContent=m;e.hidden=false}}
 function busyBtn(form,on){const b=form&&form.querySelector('button:not([type=button])');if(b){b.disabled=on;b.style.opacity=on?.6:1}}
 function notesSheet(){
@@ -423,7 +433,7 @@ function navItems(){const it=[['home','home','الرئيسية'],['subjects','gr
 function render(){
  const app=document.getElementById('app'),nav=document.querySelector('.nav');
  const envBar=ENV.label?`<div class="envbar">نسخة ${ENV.label} — بيانات اختبارية فقط</div>`:'';
- if(AUTH!=='in'||!ME){app.innerHTML=envBar+vAuth();nav.hidden=true;return}
+ if(AUTH!=='in'||!ME){app.innerHTML=envBar+vAuth()+langSwitch();nav.hidden=true;i18n.apply(app);return}
  nav.hidden=false;
  if(V.view==='dash'&&!isStaff())V.view='home';
  const map={home:vHome,subjects:vSubjects,subject:vSubject,lesson:vLesson,schedule:vSchedule,account:vAccount,dash:vDash,library:vLibrary,tests:vTests};
@@ -431,6 +441,7 @@ function render(){
  const tab={home:'home',subject:'home',lesson:'home',subjects:'subjects',schedule:'schedule',account:'account',dash:'dash',library:'library',tests:'tests'}[V.view];
  const items=navItems(),n=document.getElementById('nav');n.style.setProperty('--n',items.length);
  n.innerHTML=items.map(([v,i,t])=>`<button class="${tab===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t}</button>`).join('');
+ i18n.apply(app);i18n.apply(n);
 }
 function softRender(){const a=document.activeElement;if(a&&document.getElementById('app').contains(a)&&a.matches('input,select,textarea'))return;render()}
 function go(view,extra){Object.assign(V,{view,confirm:null},extra||{});closeSheet();render();window.scrollTo(0,0)}
@@ -474,6 +485,7 @@ document.addEventListener('click',async e=>{
   case 'grade':sheet(`<h2>${isStaff()?'اختر الصف':'صفي الدراسي'}</h2><p class="muted" style="margin:0">تتغيّر المواد والمحتوى حسب الصف</p><div class="grades">${GRADES.map(g=>`<button class="${g===S.grade?'on':''}" data-act="setG" data-v="${g}">${g}</button>`).join('')}</div>`);break;
   case 'setG':setGrade(+el.dataset.v);go('home');toast('تم التبديل إلى الصف '+S.grade);break;
   case 'toast':toast(el.dataset.m);break;
+  case 'lang':setLang(el.dataset.v);break;
   case 'skins':sheet(`<h2>ألوان المنصة ✦</h2><p class="muted" style="margin:0">اختر الثيم اللي يعجبك</p>${skinGrid()}`);break;
   case 'skin':{S.skin=el.dataset.v;save();applySkin();const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/3,34);document.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.skin));if(V.view==='account')render();break}
   case 'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()})}else sheet(`<h2>تثبيت التطبيق</h2><div class="card"><b>آيفون (Safari)</b><p style="margin:4px 0 0">اضغط زر المشاركة <b>⬆</b> أسفل الشاشة، ثم «إضافة إلى الشاشة الرئيسية».</p></div><div class="card"><b>أندرويد (Chrome)</b><p style="margin:4px 0 0">اضغط القائمة ⋮ أعلى الشاشة، ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p></div>`);break;

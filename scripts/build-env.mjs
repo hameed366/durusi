@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path';
 const env = process.argv[2];
 const ADMINS = { prod: 'aboabd366@gmail.com', preview: 'aboabd366+preview@gmail.com', dev: 'admin@dev.test' };
 if (!ADMINS[env]) { console.error('البيئة: prod | preview | dev'); process.exit(1); }
-const files = ['index.html','styles.css','env.js','data.js','app.js','sw.js','manifest.json','player.html','privacy.html','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon-32.png','favicon.ico'];
+const files = ['index.html','styles.css','env.js','i18n.js','data.js','app.js','sw.js','manifest.json','player.html','privacy.html','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon-32.png','favicon.ico'];
 fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist', { recursive: true });
 for (const f of files) if (fs.existsSync(f)) fs.copyFileSync(f, path.join('dist', f));
 let rules = fs.readFileSync('firestore.rules', 'utf8');
