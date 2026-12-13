@@ -1,0 +1,3 @@
+{
+  "projects": { "default": "durusi-8ad89", "prod": "durusi-8ad89", "preview": "durusi-preview", "dev": "demo-durusi" }
+}

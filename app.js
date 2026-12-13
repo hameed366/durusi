@@ -1,8 +1,9 @@
 /* دروسي – منطق التطبيق: الحسابات، المحتوى، الواجهات، لوحة الإدارة */
 /* ---------- config ---------- */
-const FIREBASE_CONFIG={apiKey:"AIzaSyCB7sxDa-QwEiOOL-4SyOBYLRuRHJzzkdU",authDomain:"durusi-8ad89.firebaseapp.com",projectId:"durusi-8ad89",storageBucket:"durusi-8ad89.firebasestorage.app",messagingSenderId:"248966453604",appId:"1:248966453604:web:0257f1985a16c3ad2dc271"};
-const ADMIN_EMAIL='aboabd366@gmail.com'.trim().toLowerCase();
-const SITE_URL='https://hameed366.github.io/durusi/';
+const ENV=window.DUROSI_ENV;
+const FIREBASE_CONFIG=ENV.firebase;
+const ADMIN_EMAIL=ENV.adminEmail.trim().toLowerCase();
+const SITE_URL=ENV.siteUrl;
 const SITE=SITE_URL;
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const siteLink=f=>(NATIVE?SITE:'')+f;
@@ -110,7 +111,7 @@ const initial=n=>esc((n||'').trim().replace(/^أ\.\s*/,'')[0]||'ط');
 function vAuth(){
  if(AUTH==='loading')return `<div class="spin" role="status" aria-label="جارٍ التحميل"></div>`;
  const head=`<img class="logo" src="icon-192.png" alt=""><h1>دروسي</h1><p class="muted" style="margin:0">شروحات ومذكرات واختبارات لكل صف</p>`;
- if(AUTH==='setup')return `<div class="auth">${head}<div class="card">المنصة غير مربوطة بقاعدة البيانات بعد. أضف إعدادات Firebase في ملف index.html.</div></div>`;
+ if(AUTH==='setup')return `<div class="auth">${head}<div class="card">بيئة ${ENV.label||'الإنتاج'} غير مهيأة بعد: لا يوجد مشروع Firebase مربوط بها. لن تتصل هذه البيئة بمشروع الإنتاج أبدًا.</div></div>`;
  if(AUTH==='neterr')return `<div class="auth">${head}<div class="card">تعذّر الاتصال بالخادم. تحقّق من الإنترنت ثم أعد المحاولة.<div style="margin-top:12px"><button class="btn primary" data-act="reload">إعادة المحاولة</button></div></div></div>`;
  const m=V.authMode;
  return `<div class="auth">${head}
@@ -421,11 +422,12 @@ function vTests(){
 function navItems(){const it=[['home','home','الرئيسية'],['subjects','grid','المواد'],['schedule','cal','جدولي'],['tests','quiz','اختباراتي'],['library','notes','مكتبتي']];if(isStaff())it.push(['dash','shield',isAdmin()?'الإدارة':'لوحتي']);it.push(['account','user','حسابي']);return it}
 function render(){
  const app=document.getElementById('app'),nav=document.querySelector('.nav');
- if(AUTH!=='in'||!ME){app.innerHTML=vAuth();nav.hidden=true;return}
+ const envBar=ENV.label?`<div class="envbar">نسخة ${ENV.label} — بيانات اختبارية فقط</div>`:'';
+ if(AUTH!=='in'||!ME){app.innerHTML=envBar+vAuth();nav.hidden=true;return}
  nav.hidden=false;
  if(V.view==='dash'&&!isStaff())V.view='home';
  const map={home:vHome,subjects:vSubjects,subject:vSubject,lesson:vLesson,schedule:vSchedule,account:vAccount,dash:vDash,library:vLibrary,tests:vTests};
- app.innerHTML=map[V.view]();
+ app.innerHTML=envBar+map[V.view]();
  const tab={home:'home',subject:'home',lesson:'home',subjects:'subjects',schedule:'schedule',account:'account',dash:'dash',library:'library',tests:'tests'}[V.view];
  const items=navItems(),n=document.getElementById('nav');n.style.setProperty('--n',items.length);
  n.innerHTML=items.map(([v,i,t])=>`<button class="${tab===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t}</button>`).join('');
@@ -610,6 +612,7 @@ function boot(){
  if(!CONFIGURED){AUTH='setup';render();return}
  if(!window.firebase){AUTH='neterr';render();return}
  firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
+ if(ENV.emulator){try{auth.useEmulator('http://127.0.0.1:9099');db.useEmulator('127.0.0.1',8080)}catch(e){}}
  try{auth.languageCode='ar'}catch(e){}
  try{db.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}

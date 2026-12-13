@@ -251,3 +251,5 @@ body{transition:background-color .5s}
 .profile-ledger{padding:18px 0 8px}.profile-ledger h2,.profile-section-title{font-size:19px}.profile-ledger>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-block-end:1px solid var(--line);padding:12px 0}.profile-ledger strong{color:var(--accent-hi);font-variant-numeric:tabular-nums}.profile-section-title{margin-top:24px;color:var(--soft)}
 .nav .in{grid-template-columns:repeat(var(--n,4),1fr)}.nav button{font-size:12px;min-width:0}
 .practice-record b{display:block}
+
+.envbar{background:#b45309;color:#fff;text-align:center;font-weight:800;font-size:13px;padding:6px 10px;border-radius:10px;margin-bottom:10px}

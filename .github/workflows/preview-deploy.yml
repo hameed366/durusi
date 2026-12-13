@@ -1,0 +1,24 @@
+name: preview-deploy
+# يدوي فقط. ينشر على Firebase Hosting لمشروع المعاينة durusi-preview (الخطة المجانية). لا يلمس الإنتاج ولا GitHub Pages.
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/build-env.mjs preview
+      - name: تأكد أن إعداد المعاينة لا يشير إلى الإنتاج
+        run: |
+          grep -q 'durusi-8ad89' dist/env.js && node -e "
+          const s=require('fs').readFileSync('dist/env.js','utf8');
+          const m=s.match(/preview:\{[\s\S]*?\n\s*dev:/)[0];
+          if(m.includes('durusi-8ad89')){console.error('preview يشير إلى الإنتاج');process.exit(1)}"
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PREVIEW }}
+          projectId: ${{ vars.PREVIEW_PROJECT_ID }}
+          channelId: live

@@ -14,5 +14,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: node --check app.js && node --check data.js && node --check sw.js
       - run: node tests/admin-retry.test.mjs
+      - name: قواعد المعاينة متزامنة مع القالب
+        run: node scripts/build-env.mjs preview && diff dist-rules/firestore.rules env/preview.firestore.rules
       - run: npm install --no-audit --no-fund
       - run: npm run test:rules
