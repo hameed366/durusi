@@ -24,4 +24,6 @@ async def run(pdf,label,expect_ocr):
         print('tree:',await pg.evaluate("JSON.stringify(BKI.units&&BKI.units.map(u=>[u.title,u.lessons.map(l=>l.title+' ('+l.paras.length+')')]))"))
         print('errors',pg.errs);await pg.b.close()
 which=sys.argv[1]
-asyncio.run(run('book_text.pdf' if which=='text' else 'book_scan.pdf',which,which!='text'))
+import os
+FX=os.path.join(os.path.dirname(os.path.abspath(__file__)),'fixtures')
+asyncio.run(run(os.path.join(FX,'book_text.pdf' if which=='text' else 'book_scan.pdf'),which,which!='text'))

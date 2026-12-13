@@ -1,4 +1,4 @@
-import asyncio,json
+import asyncio,json,os
 from playwright.async_api import async_playwright
 from gen import page
 from t_all import CONTENT,Q
@@ -10,7 +10,7 @@ async def main():
      'admin':["go('dash');ADM.tab='students'","ADM.tab='codes';render()","ADM.tab='bank';render()","ADM.tab='books';render()","ADM.tab='stats';render()","ADM.tab='platform';render()","ADM.tab='teachers';render()"]}
     async with async_playwright() as p:
         for lang in [None,'en']:
-          for w,h in [(320,640),(390,844),(768,1024),(1280,800)]:
+          for w,h in ([(390,844),(768,1024)] if os.environ.get('E2E_QUICK') else [(320,640),(390,844),(768,1024),(1280,800)]):
             for role,steps in plan.items():
                 pg=await page(p,role,w=w,h=h,db=db,lang=lang);await pg.evaluate(C)
                 for s in steps:

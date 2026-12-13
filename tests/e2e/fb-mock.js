@@ -7,7 +7,7 @@ function ref(path){return{path,id:path.split('/').pop(),
 function snap(p){const d=DB[p];return{exists:d!==undefined,id:p.split('/').pop(),data:()=>d,ref:ref(p)}}
 function col(path,F){F=F||[];return{doc:id=>ref(path+'/'+(id||Math.random().toString(36).slice(2))),
  get:async()=>({docs:Object.keys(DB).filter(k=>k.startsWith(path+'/')&&k.split('/').length===path.split('/').length+1).map(k=>snap(k)).filter(sn=>F.every(([f,o,v])=>(sn.data()||{})[f]===v)),forEach(f){this.docs.forEach(f)}}),
- orderBy:()=>col(path,F),where:(f,o,v)=>col(path,F.concat([[f,o,v]])),onSnapshot:(cb)=>{setTimeout(()=>cb({docs:[],forEach(){},docChanges:()=>[]}),0);return()=>{}}}}
+ orderBy:()=>col(path,F),limit:()=>col(path,F),where:(f,o,v)=>col(path,F.concat([[f,o,v]])),onSnapshot:(cb)=>{setTimeout(()=>cb({docs:[],forEach(){},docChanges:()=>[]}),0);return()=>{}}}}
 const fs=()=>({collection:col,batch:()=>{const ops=[];return{set:(r,d,o)=>ops.push(()=>r.set(d,o)),update:(r,d)=>ops.push(()=>r.update(d)),delete:r=>ops.push(()=>r.delete()),commit:async()=>{ops.forEach(f=>f())}}},settings(){},enablePersistence:async()=>{}});
 fs.FieldValue={serverTimestamp:W.ts};fs.Timestamp={fromDate:d=>({toDate:()=>d,toMillis:()=>+d}),fromMillis:m=>({toDate:()=>new Date(m),toMillis:()=>m})};
 const user=cfg.user;let cbs=[];

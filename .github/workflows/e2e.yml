@@ -1,0 +1,22 @@
+# اختبارات متصفح على Chromium وWebKit (Safari) بمحاكاة iPhone/iPad. تعمل على فرع التطوير. لا تلمس Firebase الحقيقي.
+name: e2e
+on:
+  push: { branches: [dev/phase1-admin-token], paths: ['*.js', '*.html', '*.css', 'tests/e2e/**', '.github/workflows/e2e.yml', 'vendor/**'] }
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, device: '' }
+          - { browser: webkit, device: 'iPhone 13' }
+          - { browser: webkit, device: 'iPad (gen 7)' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install playwright pillow && python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: python tests/e2e/run_e2e.py
+        env: { E2E_BROWSER: '${{ matrix.browser }}', E2E_DEVICE: '${{ matrix.device }}' }
