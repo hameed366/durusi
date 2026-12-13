@@ -1,5 +1,5 @@
-const CACHE='durusi-v11';
-const SHELL=['./','index.html','styles.css','env.js','i18n.js','data.js','app.js','manifest.json','icon-192.png','favicon-32.png','icon-512.png','apple-touch-icon.png'];
+const CACHE='durusi-v12';
+const SHELL=['./','index.html','styles.css','env.js','i18n.js','data.js','app.js','modules.js','manifest.json','icon-192.png','favicon-32.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

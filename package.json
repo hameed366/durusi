@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test:rules": "firebase emulators:exec --only firestore --project demo-durusi \"node --test tests/rules.test.mjs\"",
-    "test:logic": "node tests/admin-retry.test.mjs"
+    "test:logic": "node tests/admin-retry.test.mjs && node --test tests/logic.test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "3.0.4",

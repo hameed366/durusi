@@ -45,6 +45,9 @@ async function syncToken(){const u=auth&&auth.currentUser;if(!u)return false;
   if(ME)ME.verified=u.emailVerified;return true}catch(e){return false}}
 async function adminRetry(fn){try{return await fn()}catch(x){if(x&&x.code==='permission-denied'&&isAdminEmail()&&await syncToken())return await fn();throw x}}
 const isTeacher=()=>!!ME&&ME.role==='teacher';
+const isParent=()=>!!ME&&ME.role==='parent';
+let PLAT={mode:'hybrid'},SCHED={};
+const typeNameX={text:'نص الدرس'};
 const isStaff=()=>isAdmin()||isTeacher();
 const subjectsFor=g=>g<=9?['islamic','arabic','english','quran','math','sci','social','computer']:['islamic','arabic','english','quran','computer','bio','phys','chem','math'];
 const ckeyG=(g,sid)=>`g${g}_${sid}`;
@@ -54,7 +57,7 @@ const ckName=ck=>{const p=parseCk(ck);return `${(SUBJ[p.sid]||{name:p.sid}).name
 const canEdit=sid=>isAdmin()||(isTeacher()&&(ME.subjects||[]).includes(ckey(sid)));
 const toDate=t=>t&&t.toDate?t.toDate():(t instanceof Date?t:null);
 function accessOf(u){if(!u||!u.active)return 'off';const d=toDate(u.activeUntil);if(d&&d<new Date())return 'exp';return 'on'}
-const hasAccess=(g=S.grade)=>isStaff()||(accessOf(ME)==='on'&&(!ME.accessGrade||ME.accessGrade===g));
+const hasAccess=(g=S.grade)=>isStaff()||PLAT.mode==='free'||(accessOf(ME)==='on'&&(!ME.accessGrade||ME.accessGrade===g));
 const unitLocked=u=>!u.free&&!hasAccess();
 const notYet=l=>!!(l&&l.publishAt&&!isStaff()&&Date.parse(l.publishAt)>Date.now());
 const fmtAt=s=>{try{return new Date(s).toLocaleString(getLang()==='en'?'en-GB':'ar-KW',{dateStyle:'medium',timeStyle:'short'})}catch(e){return s}};
@@ -85,15 +88,25 @@ function defaultContent(sid){
  return out;
 }
 function contentG(g,sid){const ck=ckeyG(g,sid),d=CONTENT[ck];const C=d&&d.s1?{1:JSON.parse(JSON.stringify(d.s1)),2:JSON.parse(JSON.stringify(d.s2||[]))}:isStaff()?Object.assign(defaultContent(sid),{tpl:true}):{1:[],2:[]};
- const U=URLS[ck];if(U)[1,2].forEach(s=>C[s].forEach(u=>u.lessons.forEach(l=>{if(!l.url&&U[l.id])l.url=U[l.id]})));return C}
+ const U=URLS[ck],SC=SCHED[ck];if(U||SC)[1,2].forEach(s=>C[s].forEach(u=>u.lessons.forEach(l=>{if(!l.url&&U&&U[l.id])l.url=U[l.id];if(!l.url&&SC&&SC[l.id])l.url=SC[l.id]})));return C}
 const content=sid=>contentG(S.grade,sid);
 const editable=sid=>{const C=content(sid);delete C.tpl;return C};
 async function commit(sid,C){
- const ck=ckey(sid),urls={};
- const strip=units=>units.map(u=>({id:u.id,title:u.title,free:!!u.free,lessons:u.lessons.map(l=>{if(l.url)urls[l.id]=l.url;return{id:l.id,title:l.title||'',type:l.type||'video',dur:l.dur||'',url:u.free?(l.url||''):''}})}));
+ const ck=ckey(sid),urls={},sch={};
+ if(!(SCHED[ck]&&SCHED[ck]._all)){try{await loadSched(sid)}catch(e){}}
+ [1,2].forEach(s=>C[s].forEach(u=>u.lessons.forEach(l=>{if(l.publishAt&&!l.url&&SCHED[ck]&&SCHED[ck][l.id])l.url=SCHED[ck][l.id]})));
+ const prevIds=new Set();[1,2].forEach(s=>((CONTENT[ck]&&CONTENT[ck]['s'+s])||[]).forEach(u=>u.lessons.forEach(l=>{if(l.publishAt)prevIds.add(l.id)})));
+ const strip=units=>units.map(u=>({id:u.id,title:u.title,free:!!u.free,lessons:u.lessons.map(l=>{const pa=l.publishAt||'';
+  if(l.url){if(pa)sch[l.id]={unit:u.id,free:!!u.free,publishAt:pa,url:l.url};else urls[l.id]=l.url}
+  else if(pa)sch[l.id]={unit:u.id,free:!!u.free,publishAt:pa,url:''};
+  const o={id:l.id,title:l.title||'',type:l.type||'video',dur:l.dur||'',url:(u.free&&!pa)?(l.url||''):'',publishAt:pa};
+  if(l.body)o.body=String(l.body).slice(0,20000);if(l.chapters)o.chapters=String(l.chapters).slice(0,2000);if(l.cc)o.cc=String(l.cc).slice(0,1000);if(l.quals)o.quals=String(l.quals).slice(0,1500);return o})}));
  const pub={grade:S.grade,sid,s1:strip(C[1]),s2:strip(C[2]),updatedBy:ME.name||ME.email};
- CONTENT[ck]=Object.assign({},CONTENT[ck],pub);URLS[ck]=urls;URLS_LOADED[ck]=1;render();
- try{const ref=db.collection('content').doc(ck),b=db.batch();b.set(ref,Object.assign({},pub,{updatedAt:serverTs()}),{merge:true});b.set(ref.collection('secure').doc('urls'),{urls});await b.commit()}
+ CONTENT[ck]=Object.assign({},CONTENT[ck],pub);URLS[ck]=urls;URLS_LOADED[ck]=1;SCHED[ck]=Object.fromEntries(Object.entries(sch).map(([k,x])=>[k,x.url]));render();
+ try{const ref=db.collection('content').doc(ck),b=db.batch();b.set(ref,Object.assign({},pub,{updatedAt:serverTs()}),{merge:true});b.set(ref.collection('secure').doc('urls'),{urls});
+  Object.entries(sch).forEach(([id,x])=>b.set(ref.collection('lessons').doc(id),{unit:x.unit,free:x.free,url:x.url,publishAt:firebase.firestore.Timestamp.fromDate(new Date(x.publishAt))}));
+  prevIds.forEach(id=>{if(!sch[id])b.delete(ref.collection('lessons').doc(id))});
+  await b.commit()}
  catch(e){toast(errMsg(e))}
 }
 const isDone=id=>!!S.done[S.grade+'|'+id];
@@ -101,6 +114,9 @@ const teacherOf=sid=>Object.assign({name:'',qual:''},(CONTENT[ckey(sid)]||{}).te
 function stats(sid,sem){let a=0,d=0;const C=content(sid);(sem?[sem]:[1,2]).forEach(s=>C[s].forEach(u=>u.lessons.forEach(l=>{a++;if(isDone(l.id))d++})));return {a,d,p:a?Math.round(d/a*100):0}}
 function findLesson(sid,id){const C=content(sid);for(const s of [1,2])for(const u of C[s]){const i=u.lessons.findIndex(l=>l.id===id);if(i>-1)return{sem:s,unit:u,lesson:u.lessons[i],idx:i}}return null}
 function watchGrade(g){if(!db||unsubGrade[g])return;unsubGrade[g]=db.collection('content').where('grade','==',g).onSnapshot(qs=>{qs.docChanges().forEach(ch=>{if(ch.type==='removed')delete CONTENT[ch.doc.id];else CONTENT[ch.doc.id]=ch.doc.data()});softRender()},()=>{})}
+async function loadSched(sid,lid){const ck=ckey(sid);if(!db)return;SCHED[ck]=SCHED[ck]||{};
+ try{if(isStaff()){if(SCHED[ck]._all)return;SCHED[ck]._all=1;const q=await db.collection('content').doc(ck).collection('lessons').get();q.forEach(d=>{SCHED[ck][d.id]=d.data().url||''});softRender();return}
+  if(SCHED[ck][lid]!==undefined)return;SCHED[ck][lid]='';const d=await db.collection('content').doc(ck).collection('lessons').doc(lid).get();SCHED[ck][lid]=(d.exists&&d.data().url)||'';softRender()}catch(e){delete SCHED[ck][lid]}}
 async function loadUrls(sid){const ck=ckey(sid);if(!db||URLS_LOADED[ck]||!hasAccess())return;URLS_LOADED[ck]=1;
  try{const d=await db.collection('content').doc(ck).collection('secure').doc('urls').get();URLS[ck]=(d.exists&&d.data().urls)||{};if(V.view==='subject'||V.view==='lesson')softRender()}catch(e){URLS_LOADED[ck]=0}}
 
@@ -114,8 +130,8 @@ function embedOf(u){try{const x=new URL(u);const h=x.hostname.replace(/^(www|m)\
 }catch(e){}return null}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ring=(p,c)=>{const r=24,C=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="${r}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/><circle cx="30" cy="30" r="${r}" fill="none" style="stroke:${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*p/100} ${C}"/></svg><span>${p}%</span></div>`};
-const typeIcon={video:'chevL',pdf:'file',quiz:'quiz'};
-const typeName={video:'فيديو',pdf:'ملف PDF',quiz:'اختبار'};
+const typeIcon={video:'chevL',pdf:'file',quiz:'quiz',text:'notes'};
+const typeName={video:'فيديو',pdf:'ملف PDF',quiz:'اختبار',text:'نص الدرس'};
 const initial=n=>esc((n||'').trim().replace(/^أ\.\s*/,'')[0]||'ط');
 
 /* ---------- auth views ---------- */
@@ -132,6 +148,7 @@ function vAuth(){
  <p id="aerr" class="err" hidden></p><button class="btn primary" style="width:100%;margin-top:16px">دخول</button>
  <button type="button" class="linkbtn" data-act="forgot">نسيت كلمة المرور؟</button></form>`
  :`<form id="signF" class="card"><label for="sn2" style="margin-top:0">الاسم</label><input id="sn2" autocomplete="name" required>
+ <label for="sr">نوع الحساب</label><select id="sr"><option value="student">طالب</option><option value="parent">ولي أمر</option></select>
  <label for="se">الإيميل</label><input id="se" type="email" dir="ltr" autocomplete="email" required>
  <label for="sp">كلمة المرور (6 أحرف على الأقل)</label><input id="sp" type="password" dir="ltr" autocomplete="new-password" minlength="6" required>
  <label for="sg">الصف</label><select id="sg">${GRADES.map(g=>`<option value="${g}" ${g===10?'selected':''}>الصف ${g}</option>`).join('')}</select>
@@ -196,17 +213,21 @@ function vLesson(){
  const sid=V.subj,s=SUBJ[sid],f=findLesson(sid,V.lesson); if(!f){V.view='subject';return vSubject()}
  loadUrls(sid);
  const l=f.lesson,u=f.unit,E=canEdit(sid),lk=unitLocked(u);
+ if(l.publishAt&&!l.url&&(isStaff()||!notYet(l))&&!lk)loadSched(sid,l.id);
  const prev=u.lessons[f.idx-1],next=u.lessons[f.idx+1];
  let media,pcls='player',ylink='';const ny=notYet(l);const em=(!lk&&!ny&&l.url)?embedOf(l.url):null;
  if(ny)media=`<div><div class="pb">${ic('lock')}</div><b>هذا الدرس غير متاح بعد</b><div class="muted" style="font-size:13px;margin-top:4px">يُنشر في ${esc(fmtAt(l.publishAt))}</div></div>`;
  else if(lk)media=`<div><div class="pb">${ic('lock')}</div><b>هذا الدرس للمشتركين</b><div class="muted" style="font-size:13px;margin:4px 0 12px">أدخل كود التفعيل لفتح كل الدروس</div><button class="btn primary" data-act="redeem">${ic('key')} تفعيل الاشتراك</button></div>`;
  else if(em&&l.type!=='quiz'){pcls='player embed';if(em.k==='yt'&&NATIVE)em.src=SITE+'player.html?v='+encodeURIComponent(em.id);ylink=em.k==='yt'?`<a class="ylink" href="https://www.youtube.com/watch?v=${esc(em.id)}" target="_blank" rel="noopener">لا يعمل الفيديو؟ افتحه في يوتيوب</a>`:'';media=em.k==='file'?`<video id="vid" src="${esc(em.src)}" controls playsinline preload="metadata"></video>`:`<iframe src="${esc(em.src)}" title="${esc(l.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
+ else if(l.type==='text'&&!em)media=`<div><div class="pb">${ic('notes')}</div><b>${esc(l.title)}</b></div>`;
  else if(l.type==='quiz')media=`<div><div class="pb">${ic('quiz')}</div><b>${esc(l.title)}</b><div style="margin-top:12px"><button class="btn primary" data-act="quiz">ابدأ الاختبار</button></div></div>`;
  else if(l.url)media=`<div><div class="pb">${l.type==='pdf'?ic('file'):play}</div><a class="btn primary" href="${esc(l.url)}" target="_blank" rel="noopener">${l.type==='pdf'?'فتح الملف':'تشغيل الفيديو'} ${ic('link')}</a><div class="muted" style="font-size:13px;margin-top:8px">يفتح في نافذة جديدة</div></div>`;
  else media=`<div><div class="pb">${l.type==='pdf'?ic('file'):play}</div><b>${l.type==='pdf'?'الملف':'الفيديو'} قيد الإضافة</b><div class="muted" style="font-size:13px">${E?'أضف الرابط من زر التعديل بالأسفل':'سيضيفه المعلم قريبًا'}</div></div>`;
  return `<div class="topbar"><button class="iconbtn" data-act="toSubj" aria-label="رجوع">${ic('chevR')}</button><div style="flex:1;min-width:0;align-self:center"><div class="muted" style="font-size:13px">${s.name} · ${esc(u.title)}</div><h1 style="font-size:20px">${esc(l.title)}</h1></div></div>
- <div class="${pcls}" style="--c:${s.c}">${media}</div>${(em&&em.k==='file')||(em&&em.k==='yt'&&!NATIVE)?playerBar():''}${ylink}
+ <div class="${pcls}" style="--c:${s.c}">${media}</div>${em&&em.k!=='drive'&&l.type!=='quiz'&&!(em.k==='yt'&&NATIVE)?playerBar(em,l):''}${chaptersBar(l,em)}${ylink}
  ${lk||ny?'':`<div class="actions" id="lact">${lessonActs()}</div>`}
+ ${l.body&&!ny&&!lk?`<div class="card lbody" dir="auto">${esc(l.body).split(/\n{2,}/).map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('')}</div>`:''}
+ ${!lk&&!ny?lessonQuizBtn(sid,l):''}
  <div class="card"><div class="row" style="justify-content:space-between"><span class="muted">النوع</span><b>${typeName[l.type]}</b></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">المدة / الحجم</span><b>${esc(l.dur)}</b></div>${teacherOf(sid).name?`<div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">المعلم</span><b>${esc(teacherOf(sid).name)}</b></div>`:''}</div>
  ${E?`<div class="actions"><button class="btn" data-act="editL">${ic('edit')} تعديل الدرس</button><button class="btn" data-act="delL" style="color:#fecaca">${ic('trash')} ${V.confirm==='l'+l.id?'اضغط للتأكيد':'حذف'}</button></div>`:''}
  <div class="actions">${prev?`<button class="btn" data-act="lesson" data-s="${sid}" data-id="${prev.id}">${ic('chevR')} السابق</button>`:'<span></span>'}${next?`<button class="btn" data-act="lesson" data-s="${sid}" data-id="${next.id}">التالي ${ic('chevL')}</button>`:'<span></span>'}</div>`;
@@ -409,10 +430,15 @@ function quizSheet(){
 }
 function lessonForm(l){
  sheet(`<h2>${l?'تعديل الدرس':'درس جديد'}</h2><form id="lf"><label for="lt">عنوان الدرس</label><input id="lt" required value="${esc(l?.title||'')}">
- <label for="ly">النوع</label><select id="ly">${['video','pdf','quiz'].map(t=>`<option value="${t}" ${l?.type===t?'selected':''}>${typeName[t]}</option>`).join('')}</select>
+ <label for="ly">النوع</label><select id="ly">${['video','pdf','quiz','text'].map(t=>`<option value="${t}" ${l?.type===t?'selected':''}>${typeName[t]}</option>`).join('')}</select>
  <label for="ld">المدة أو الحجم</label><input id="ld" value="${esc(l?.dur||'20 د')}">
  <label for="lu">الرابط: فيديو يوتيوب أو Vimeo، أو ملف من Google Drive</label><input id="lu" dir="ltr" placeholder="https://" value="${esc(l?.url||'')}">
- <label for="lp">جدولة النشر (اختياري): يظهر للطلاب بعد هذا الموعد</label><input id="lp" type="datetime-local" dir="ltr" value="${esc(l?.publishAt?toLocalInput(l.publishAt):'')}"><div class="muted" style="font-size:12px;margin-top:4px">ملاحظة: الجدولة تخفي الدرس في التطبيق فقط؛ لا تُعدّ حماية للرابط.</div>
+ <details class="more"><summary>خيارات المشغّل والنص (اختياري)</summary>
+ <label for="lch">الفصول الزمنية (سطر لكل فصل: ٠:٠٠ العنوان)</label><textarea id="lch" rows="3" dir="auto">${esc(l?.chapters||'')}</textarea>
+ <label for="lcc">ملف ترجمة VTT لروابط mp4 فقط</label><input id="lcc" dir="ltr" placeholder="https://…/subs.vtt" value="${esc(l?.cc||'')}">
+ <label for="lq">جودات إضافية لروابط mp4 (سطر: 720p=https://…)</label><textarea id="lq" rows="2" dir="ltr">${esc(l?.quals||'')}</textarea>
+ <label for="lb">نص الدرس (فقرات تُفصل بسطر فارغ)</label><textarea id="lb" rows="5" dir="auto">${esc(l?.body||'')}</textarea></details>
+ <label for="lp">جدولة النشر (اختياري): يظهر للطلاب بعد هذا الموعد</label><input id="lp" type="datetime-local" dir="ltr" value="${esc(l?.publishAt?toLocalInput(l.publishAt):'')}"><div class="muted" style="font-size:12px;margin-top:4px">الرابط المجدول يُحفظ في مستند تحميه القواعد حتى الموعد (لا يُقرأ قبله). لكن بعد النشر، من يملك الرابط يستطيع مشاركته.</div>
  <button class="btn primary" style="width:100%;margin-top:16px">حفظ</button></form>`);
 }
 const toLocalInput=s=>{const d=new Date(s);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
@@ -462,16 +488,17 @@ function plSeek(d){if(!PL)return;if(PL.kind==='file')PL.el.currentTime=Math.max(
 function plRate(r){if(!PL)return;if(PL.kind==='file')PL.el.playbackRate=r;else if(PL.yt&&PL.yt.setPlaybackRate)PL.yt.setPlaybackRate(r)}
 
 /* ---------- render ---------- */
-function navItems(){const it=[['home','home','الرئيسية'],['subjects','grid','المواد'],['schedule','cal','جدولي'],['tests','quiz','اختباراتي'],['library','notes','مكتبتي']];if(isStaff())it.push(['dash','shield',isAdmin()?'الإدارة':'لوحتي']);it.push(['account','user','حسابي']);return it}
+function navItems(){if(isParent())return [['family','home','أسرتي'],['account','user','حسابي']];const it=[['home','home','الرئيسية'],['subjects','grid','المواد'],['schedule','cal','جدولي'],['tests','quiz','اختباراتي'],['library','notes','مكتبتي']];if(isStaff())it.push(['dash','shield',isAdmin()?'الإدارة':'لوحتي']);it.push(['account','user','حسابي']);return it}
 function render(){
  const app=document.getElementById('app'),nav=document.querySelector('.nav');
  const envBar=ENV.label?`<div class="envbar">نسخة ${ENV.label} — بيانات اختبارية فقط</div>`:'';
  if(AUTH!=='in'||!ME){app.innerHTML=envBar+vAuth()+langSwitch();nav.hidden=true;i18n.apply(app);return}
  nav.hidden=false;
  if(V.view==='dash'&&!isStaff())V.view='home';
- const map={home:vHome,subjects:vSubjects,subject:vSubject,lesson:vLesson,schedule:vSchedule,account:vAccount,dash:vDash,library:vLibrary,tests:vTests};
+ if(isParent()&&!['family','account'].includes(V.view))V.view='family';
+ const map={home:vHome,subjects:vSubjects,subject:vSubject,lesson:vLesson,schedule:vSchedule,account:vAccount,dash:vDash,library:vLibrary,tests:vTests,family:vFamily};
  app.innerHTML=envBar+map[V.view]();
- const tab={home:'home',subject:'home',lesson:'home',subjects:'subjects',schedule:'schedule',account:'account',dash:'dash',library:'library',tests:'tests'}[V.view];
+ const tab={family:'family',home:'home',subject:'home',lesson:'home',subjects:'subjects',schedule:'schedule',account:'account',dash:'dash',library:'library',tests:'tests'}[V.view];
  const items=navItems(),n=document.getElementById('nav');n.style.setProperty('--n',items.length);
  n.innerHTML=items.map(([v,i,t])=>`<button class="${tab===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t}</button>`).join('');
  i18n.apply(app);i18n.apply(n);try{initPlayer()}catch(e){}
@@ -559,7 +586,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,sid=V.subj,$=id=>{const x=document.getElementById(id);return x?x.value.trim():''};
  if(f.id==='loginF'){busyBtn(f,true);try{await auth.signInWithEmailAndPassword($('le'),document.getElementById('lp').value)}catch(x){showErr('aerr',errMsg(x));busyBtn(f,false)}return}
- if(f.id==='signF'){busyBtn(f,true);PENDING={name:$('sn2'),grade:+$('sg')};
+ if(f.id==='signF'){busyBtn(f,true);PENDING={name:$('sn2'),grade:+$('sg'),role:$('sr')==='parent'?'parent':'student'};
   try{const cr=await auth.createUserWithEmailAndPassword($('se'),document.getElementById('sp').value);
    if(ADMIN_EMAIL&&cr.user.email.toLowerCase()===ADMIN_EMAIL){try{await cr.user.sendEmailVerification()}catch(x){}}}
   catch(x){PENDING=null;showErr('aerr',errMsg(x));busyBtn(f,false)}return}
@@ -593,7 +620,7 @@ document.addEventListener('submit',async e=>{
    await adminRetry(()=>{const b=db.batch();made.forEach(id=>b.set(db.collection('codes').doc(id),{grade:g,expires,note,usedBy:null,usedAt:null,createdAt:serverTs()}));return b.commit()});ADM.codes=made.map(id=>({id,grade:g,expires,note,usedBy:null})).concat(ADM.codes||[]);ADM.codeFilter='unused';render();toast(`تم توليد ${n} ${n>2&&n<11?'أكواد':'كود'}`)}
   catch(x){toast(errMsg(x));busyBtn(f,false)}return}
  if(f.id==='uf'){const C=editable(sid);if(V.formU){C[V.sem].find(x=>x.id===V.formU).title=$('ut')}else{const id=`${sid}-c${Date.now()}`;C[V.sem].push({id,title:$('ut'),free:false,lessons:[]});V.open=id}V.formU=null;closeSheet();await commit(sid,C);return}
- if(f.id==='lf'){const C=editable(sid);const u=C[V.sem].find(x=>x.id===V.formL.u)||C[1].concat(C[2]).find(x=>x.id===V.formL.u);const data={title:$('lt'),type:$('ly'),dur:$('ld'),url:$('lu')};const pv=document.getElementById('lp').value;const pd=pv?new Date(pv):null;data.publishAt=pd&&!isNaN(pd)?pd.toISOString():'';
+ if(f.id==='lf'){const C=editable(sid);const u=C[V.sem].find(x=>x.id===V.formL.u)||C[1].concat(C[2]).find(x=>x.id===V.formL.u);const data={title:$('lt'),type:$('ly'),dur:$('ld'),url:$('lu'),chapters:document.getElementById('lch').value.trim(),cc:$('lcc'),quals:document.getElementById('lq').value.trim(),body:document.getElementById('lb').value.trim()};const pv=document.getElementById('lp').value;const pd=pv?new Date(pv):null;data.publishAt=pd&&!isNaN(pd)?pd.toISOString():'';
   if(V.formL.id){Object.assign(u.lessons.find(l=>l.id===V.formL.id),data)}else u.lessons.push({id:`${sid}-c${Date.now()}`,...data});closeSheet();await commit(sid,C);toast('تم حفظ الدرس');return}
  if(f.id==='tf'){const T={name:$('tn'),qual:$('tq')};const ck=ckey(sid);CONTENT[ck]=Object.assign({},CONTENT[ck],{teacher:T});closeSheet();render();
   try{await db.collection('content').doc(ck).set({grade:S.grade,sid,teacher:T},{merge:true})}catch(x){toast(errMsg(x))}return}
@@ -651,14 +678,14 @@ function onUser(u){
  const ref=db.collection('users').doc(u.uid);
  unsubMe=ref.onSnapshot(d=>{
   if(!d.exists){const pp=PENDING||{};PENDING=null;
-   ref.set({name:pp.name||ME.email.split('@')[0],email:ME.email,grade:pp.grade||S.grade||10,role:'student',active:false,createdAt:serverTs()}).catch(e=>{AUTH='in';render();toast(errMsg(e))});return}
+   ref.set({name:pp.name||ME.email.split('@')[0],email:ME.email,grade:pp.grade||S.grade||10,role:pp.role==='parent'?'parent':'student',active:false,createdAt:serverTs()}).catch(e=>{AUTH='in';render();toast(errMsg(e))});return}
   const p=d.data(),before=accessOf(ME)+'|'+ME.accessGrade+'|'+ME.role;
   Object.assign(ME,{name:p.name||'',role:p.role||'student',grade:p.grade||10,active:!!p.active,activeUntil:toDate(p.activeUntil),accessGrade:p.accessGrade||0,subjects:p.subjects||[]});
   if(before!==accessOf(ME)+'|'+ME.accessGrade+'|'+ME.role)for(const k in URLS_LOADED)delete URLS_LOADED[k];
   if(!isStaff())S.grade=ME.grade;
   else if(isTeacher()&&!(()=>{try{return localStorage.getItem(LKEY())}catch(e){return null}})()&&ME.subjects[0])S.grade=parseCk(ME.subjects[0]).g;
   const first=AUTH!=='in';AUTH='in';watchGrade(S.grade);
-  if(first){applySkin();V.view='home';closeSheet();render();pullProgress()}else softRender();
+  if(first){applySkin();V.view=isParent()?'family':'home';loadPlatform();closeSheet();render();pullProgress()}else softRender();
  },e=>{AUTH='in';render();toast(errMsg(e))});
 }
 function boot(){
