@@ -177,3 +177,38 @@ test('الطالب لا يسجّل نفسه معلّمًا؛ ويستطيع ال
   await assertFails(setDoc(doc(db, 'users/np'), { name: 'x', email: 'np@x.com', grade: 10, role: 'teacher', active: false, createdAt: Timestamp.now() }));
   await assertSucceeds(setDoc(doc(db, 'users/np'), { name: 'x', email: 'np@x.com', grade: 10, role: 'parent', active: false, createdAt: Timestamp.now() }));
 });
+
+// ===== عزل البيانات وتسريبها =====
+test('الطالب لا يقرأ حساب/تقدّم طالب آخر ولا يكتب فيه', async () => {
+  await mkUser('x1'); await mkUser('x2');
+  await seed((d) => setDoc(doc(d, 'progress/x1'), { done: { a: 1 } }));
+  const b = ctx('x2', 'x2@x.com', true);
+  await assertFails(getDoc(doc(b, 'progress/x1'))); await assertFails(getDoc(doc(b, 'users/x1')));
+  await assertFails(setDoc(doc(b, 'progress/x1'), { done: {} })); await assertFails(updateDoc(doc(b, 'users/x1'), { name: 'z' }));
+  await assertSucceeds(setDoc(doc(b, 'progress/x2'), { done: {} }));
+});
+test('كودات الربط: لا يسرد الغريب كودات غيره، والروابط لا تُقرأ إلا لطرفيها', async () => {
+  await seed((d) => setDoc(doc(d, 'parentCodes/ZZ1'), PC({ studentUid: 'x1' })));
+  await seed((d) => setDoc(doc(d, 'links/par1_x1'), { parent: 'par1', student: 'x1', code: 'ZZ1' }));
+  const x2 = ctx('x2', 'x2@x.com', true);
+  await assertFails(getDocs(collection(x2, 'parentCodes')));
+  await assertFails(getDocs(query(collection(x2, 'parentCodes'), where('studentUid', '==', 'x1'))));
+  await assertSucceeds(getDocs(query(collection(ctx('x1', 'x1@x.com', true), 'parentCodes'), where('studentUid', '==', 'x1'))));
+  await assertFails(getDoc(doc(x2, 'links/par1_x1')));
+  await assertFails(getDocs(collection(x2, 'links')));
+  await assertSucceeds(getDocs(query(collection(ctx('par1', 'par1@x.com', true), 'links'), where('parent', '==', 'par1'))));
+  await assertFails(deleteDoc(doc(x2, 'links/par1_x1')));
+});
+test('ولي أمر لا ينتحل ربطًا باسم آخر ولا يعدّل الكود بعد استخدامه', async () => {
+  await seed((d) => setDoc(doc(d, 'parentCodes/ZZ2'), PC({ studentUid: 'x1' })));
+  const bad = ctx('par2', 'par2@x.com', true), b = writeBatch(bad);
+  b.update(doc(bad, 'parentCodes/ZZ2'), { used: true, usedBy: 'par1' });
+  b.set(doc(bad, 'links/par1_x1'), { parent: 'par1', student: 'x1', code: 'ZZ2' });
+  await assertFails(b.commit());
+  await assertFails(updateDoc(doc(ctx('par2', 'par2@x.com', true), 'parentCodes/PC1'), { used: false }));
+});
+test('الإعدادات: الطالب يقرأ ولا يكتب؛ ولا يغيّر الدور بعد الإنشاء', async () => {
+  await assertSucceeds(getDoc(doc(ctx('x2', 'x2@x.com', true), 'settings/platform')));
+  await assertFails(setDoc(doc(ctx('x2', 'x2@x.com', true), 'settings/plans'), { items: [] }));
+  await assertFails(updateDoc(doc(ctx('x2', 'x2@x.com', true), 'users/x2'), { role: 'parent' }));
+});

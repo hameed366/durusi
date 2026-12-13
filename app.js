@@ -550,7 +550,7 @@ document.addEventListener('click',async e=>{
   case 'vseek':plSeek(+el.dataset.v);break;
   case 'vauto':S.autoNext=!S.autoNext;el.setAttribute('aria-pressed',S.autoNext);save();break;
   case 'vretry':if(PL&&PL.el){const v=PL.el;v.load();const m=document.getElementById('verr');if(m)m.remove()}break;
-  case 'sbExport':{const keys=['done','marks','schedule','practiceLog','pos','skin','autoNext'];const o={app:'durusi',v:1,at:new Date().toISOString(),grade:S.grade};keys.forEach(k=>o[k]=S[k]);const b=new Blob([JSON.stringify(o)],{type:'application/json'});const u=URL.createObjectURL(b);const x=document.createElement('a');x.href=u;x.download='durusi-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('تم تصدير النسخة');break}
+  case 'sbExport':{const keys=['done','marks','schedule','practiceLog','pos','skin','autoNext'];const o={app:'durusi',v:2,owner:ME.uid,at:new Date().toISOString(),grade:S.grade};keys.forEach(k=>o[k]=S[k]);o.sum=sbSum(o);const b=new Blob([JSON.stringify(o)],{type:'application/json'});const u=URL.createObjectURL(b);const x=document.createElement('a');x.href=u;x.download='durusi-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('تم تصدير النسخة');break}
   case 'lang':setLang(el.dataset.v);break;
   case 'skins':sheet(`<h2>ألوان المنصة ✦</h2><p class="muted" style="margin:0">اختر الثيم اللي يعجبك</p>${skinGrid()}`);break;
   case 'skin':{S.skin=el.dataset.v;save();applySkin();const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/3,34);document.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.skin));if(V.view==='account')render();break}
@@ -701,8 +701,10 @@ function boot(){
 render();boot();
 
 document.addEventListener('change',e=>{if(e.target.id==='vrate')plRate(+e.target.value)});
+/* بصمة سلامة بسيطة (FNV-1a) لكشف التلف؛ ليست توقيعًا أمنيًا: الحماية الحقيقية هي ربط النسخة بمعرّف الحساب وقواعد Firestore */
+function sbSum(o){const c=Object.assign({},o);delete c.sum;const s=JSON.stringify(c);let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16)}
 document.addEventListener('change',async e=>{if(e.target.id!=='sbFile'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';const m=document.getElementById('sbMsg');
- try{if(f.size>2e6)throw 0;const o=JSON.parse(await f.text());if(!o||o.app!=='durusi'||o.v!==1)throw 0;
+ try{if(f.size>2e6)throw 0;const o=JSON.parse(await f.text());if(!o||o.app!=='durusi'||o.v!==2)throw 0;if(o.owner!==ME.uid){if(m)m.textContent='هذه النسخة تخص حسابًا آخر ولا يمكن استعادتها هنا.';return}if(o.sum!==sbSum(o)){if(m)m.textContent='الملف تالف أو معدَّل؛ لم تتم الاستعادة.';return}
   const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
   if(isObj(o.done))S.done=Object.assign({},S.done,Object.fromEntries(Object.entries(o.done).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&v)));
   if(isObj(o.marks))S.marks=Object.assign({},S.marks,Object.fromEntries(Object.entries(o.marks).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&v)));
