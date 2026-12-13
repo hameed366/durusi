@@ -77,10 +77,11 @@ test('الدرس المجدول: الطالب لا يقرأه قبل الموع�
   await assertFails(getDoc(doc(db, 'content/g10_math/lessons/early')));
   await assertSucceeds(getDoc(doc(db, 'content/g10_math/lessons/late')));
 });
-test('الاستعلام: where(publishAt <= الآن) ينجح، والاستعلام المفتوح يُرفض', async () => {
+test('الاستعلام الجماعي مرفوض للطالب (القواعد لا تستطيع إثبات request.time من قيد الاستعلام)؛ لذلك يقرأ العميل كل درس بـ get منفردًا', async () => {
   const db = ctx('p1', 'p1@x.com', true);
-  await assertSucceeds(getDocs(query(collection(db, 'content/g10_math/lessons'), where('publishAt', '<=', Timestamp.now()))));
+  await assertFails(getDocs(query(collection(db, 'content/g10_math/lessons'), where('publishAt', '<=', Timestamp.fromMillis(Date.now() - 86400e3)))));
   await assertFails(getDocs(collection(db, 'content/g10_math/lessons')));
+  await assertSucceeds(getDocs(collection(ctx('t1', 't1@x.com', true), 'content/g10_math/lessons')));
 });
 test('درس مجدول في وحدة مدفوعة: غير المشترك مرفوض حتى بعد الموعد، والمشترك مقبول', async () => {
   await mkUser('p2'); await mkUser('p3', { active: true });
