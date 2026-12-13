@@ -1,0 +1,408 @@
+{
+ "generated": "2026-12-13",
+ "actions": [
+  {
+   "action": "addL",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "addSlot",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "addTeacher",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "addU",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "amode",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "back",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "backup",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "backupExport",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "backupImport",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "cfilter",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "checkVerify",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "close",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "copyCode",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "copyCodes",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "copyJson",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "dashRefresh",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "delCode",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "delL",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "delSlot",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "delU",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "doRestore",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "done",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "dtab",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "editL",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "editT",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "export",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "forgot",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "freeU",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "grade",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "importOld",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "install",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "lesson",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "libraryFilter",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "logout",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "mark",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "marks",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "nav",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "notes",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "openCk",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "pubTpl",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "qnext",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "qpick",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "quiz",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "quizRe",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "redeem",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "reload",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "renU",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "reset",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "saveAcc",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "sem",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "sendVerify",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "setG",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "setStudioG",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "skin",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "skins",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "startPractice",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "studio",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "studioGrade",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "studioSem",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "studioSubj",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "subj",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "tgl",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  },
+  {
+   "action": "tinfo",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "tmode",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "toSubj",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "toast",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "trainingExit",
+   "source": "gpt",
+   "status": "MISSING (في gpt فقط، لم تُنقل بعد)"
+  },
+  {
+   "action": "unit",
+   "source": "durusi,gpt",
+   "status": "EXISTING (في النسختين)"
+  },
+  {
+   "action": "user",
+   "source": "durusi",
+   "status": "EXISTING (durusi فقط، محفوظة)"
+  }
+ ],
+ "features": [
+  {
+   "feature": "مكتبتي",
+   "status": "IMPLEMENTED",
+   "evidence": "لقطات Playwright بمحاكاة Firebase"
+  },
+  {
+   "feature": "اختباراتي وسجل المحاولات (محلي + مزامنة progress)",
+   "status": "IMPLEMENTED",
+   "evidence": "محاكاة: تسجيل محاولة 2/3"
+  },
+  {
+   "feature": "الأيقونة الملكية بكل المقاسات (ويب، iOS، Android، تكيّفية، أحادية اللون)",
+   "status": "IMPLEMENTED",
+   "evidence": "لقطة تحقق بصري"
+  },
+  {
+   "feature": "قواعد Firestore: اختبارات المحاكي",
+   "status": "VERIFIED",
+   "evidence": "GitHub Actions: 10/10 على Firestore Emulator"
+  },
+  {
+   "feature": "مزامنة رمز المدير وإعادة المحاولة",
+   "status": "IMPLEMENTED (غير مختبرة على Firebase الحقيقي)"
+  },
+  {
+   "feature": "ثيم Pro زيتوني/عاجي وثيم ليلي",
+   "status": "MISSING"
+  },
+  {
+   "feature": "استوديو المعلم (مؤشرات الجاهزية) داخل لوحة durusi",
+   "status": "MISSING"
+  },
+  {
+   "feature": "النسخ الاحتياطي المحلي لبيانات الطالب",
+   "status": "MISSING"
+  },
+  {
+   "feature": "مذكرات الدروس",
+   "status": "EXISTING"
+  },
+  {
+   "feature": "سير عمل IPA/Capacitor من gpt",
+   "status": "MISSING"
+  },
+  {
+   "feature": "العربية والإنجليزية RTL/LTR",
+   "status": "MISSING (لا في durusi ولا في gpt)"
+  },
+  {
+   "feature": "مشغل فيديو احترافي (سرعات، جودة، استكمال)",
+   "status": "MISSING (يوجد تضمين YouTube/Vimeo/Drive فقط)"
+  },
+  {
+   "feature": "رفع فيديو، جدولة النشر، بنك أسئلة حقيقي، أولياء الأمور، اشتراكات، تقارير",
+   "status": "MISSING"
+  }
+ ]
+}
