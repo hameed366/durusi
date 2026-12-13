@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, getDocs, addDoc, collection, updateDoc, deleteDoc, query, where, writeBatch, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, addDoc, collection, updateDoc, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp } from 'firebase/firestore';
 
 const ADMIN = 'aboabd366@gmail.com';
 let env;
@@ -143,13 +143,17 @@ async function link(parentUid, code, student) {
 }
 test('ولي الأمر: الطالب يُنشئ كودًا لنفسه فقط', async () => {
   await mkUser('par1', { role: 'parent' }); await mkUser('par2', { role: 'parent' });
-  await assertSucceeds(setDoc(doc(ctx('p1', 'p1@x.com', true), 'parentCodes/PC1'), PC()));
-  await assertFails(setDoc(doc(ctx('p1', 'p1@x.com', true), 'parentCodes/PC2'), PC({ studentUid: 'p2' })));
-  await assertFails(setDoc(doc(ctx('p1', 'p1@x.com', true), 'parentCodes/PC3'), PC({ expires: Timestamp.fromMillis(Date.now() + 30 * 86400e3) })));
+  const s = ctx('p1', 'p1@x.com', true);
+  await assertSucceeds(setDoc(doc(s, 'parentCodes/p1.ABCD2345'), PC()));
+  await assertFails(setDoc(doc(s, 'parentCodes/p1.ABCD2346'), PC({ studentUid: 'p2' })));
+  await assertFails(setDoc(doc(s, 'parentCodes/p1.ABCD2347'), PC({ expires: Timestamp.fromMillis(Date.now() + 30 * 86400e3) })));
+  await assertFails(setDoc(doc(s, 'parentCodes/ABCD2348'), PC()));            // بلا بادئة معرّف الطالب
+  await assertFails(setDoc(doc(s, 'parentCodes/p2.ABCD2349'), PC()));          // بادئة طالب آخر
+  await assertFails(setDoc(doc(s, 'parentCodes/p1.ABC'), PC()));               // كود قصير
 });
 test('ولي الأمر: الربط ناجح بكود صالح، ومرة واحدة فقط', async () => {
-  await assertSucceeds(link('par1', 'PC1', 'p1'));
-  await assertFails(link('par2', 'PC1', 'p1'));
+  await assertSucceeds(link('par1', 'p1.ABCD2345', 'p1'));
+  await assertFails(link('par2', 'p1.ABCD2345', 'p1'));
 });
 test('ولي الأمر: كود منتهٍ أو لطالب آخر أو بدون تحديث الكود يُرفض', async () => {
   await seed((d) => setDoc(doc(d, 'parentCodes/OLD'), PC({ expires: Timestamp.fromMillis(Date.now() - 1000) })));
@@ -205,10 +209,44 @@ test('ولي أمر لا ينتحل ربطًا باسم آخر ولا يعدّل
   b.update(doc(bad, 'parentCodes/ZZ2'), { used: true, usedBy: 'par1' });
   b.set(doc(bad, 'links/par1_x1'), { parent: 'par1', student: 'x1', code: 'ZZ2' });
   await assertFails(b.commit());
-  await assertFails(updateDoc(doc(ctx('par2', 'par2@x.com', true), 'parentCodes/PC1'), { used: false }));
+  await assertFails(updateDoc(doc(ctx('par2', 'par2@x.com', true), 'parentCodes/p1.ABCD2345'), { used: false }));
 });
 test('الإعدادات: الطالب يقرأ ولا يكتب؛ ولا يغيّر الدور بعد الإنشاء', async () => {
   await assertSucceeds(getDoc(doc(ctx('x2', 'x2@x.com', true), 'settings/platform')));
   await assertFails(setDoc(doc(ctx('x2', 'x2@x.com', true), 'settings/plans'), { items: [] }));
   await assertFails(updateDoc(doc(ctx('x2', 'x2@x.com', true), 'users/x2'), { role: 'parent' }));
+});
+
+// ===== تدقيق مرحلة التثبيت =====
+test('تقدّم الطالب: شكل البيانات والحدود وتوقيت الخادم', async () => {
+  const db = ctx('p1', 'p1@x.com', true), d = (o) => doc(db, 'progress/p1');
+  await assertSucceeds(setDoc(d(), { done: { a: 1 }, grade: 10, updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(d(), { done: {}, role: 'admin' }));                              // مفتاح غير مسموح
+  await assertFails(setDoc(d(), { done: {}, grade: 99 }));
+  await assertFails(setDoc(d(), { done: {}, updatedAt: Timestamp.fromMillis(Date.now() - 86400e3) })); // تزوير آخر نشاط
+  await assertFails(setDoc(d(), { done: {}, practiceLog: Array.from({ length: 101 }, () => ({})) }));
+  await assertFails(setDoc(d(), { done: 'x' }));
+});
+test('الطالب لا يعدّل اشتراكه/دوره/موادّه بأي مسار (كود غير مستخدم، كود غيره، حقول محظورة)', async () => {
+  await mkUser('e1'); const db = ctx('e1', 'e1@x.com', true), u = doc(db, 'users/e1');
+  await assertFails(updateDoc(u, { active: true })); await assertFails(updateDoc(u, { role: 'teacher' }));
+  await assertFails(updateDoc(u, { subjects: ['g10_math'] })); await assertFails(updateDoc(u, { accessGrade: 0, activeUntil: null }));
+  await seed((x) => setDoc(doc(x, 'codes/OTHER'), { grade: 0, usedBy: 'someone', expires: null }));
+  await assertFails(updateDoc(u, { active: true, activeUntil: null, accessGrade: 0, code: 'OTHER' }));   // كود استخدمه غيره
+  await seed((x) => setDoc(doc(x, 'codes/FREE1'), { grade: 0, usedBy: null, expires: null }));
+  await assertFails(updateDoc(u, { active: true, activeUntil: null, accessGrade: 0, code: 'FREE1' }));    // كود لم يُستخدم بعد
+  await assertFails(updateDoc(doc(db, 'codes/FREE1'), { usedBy: 'e2', usedAt: Timestamp.now() }));         // انتحال مستخدم آخر
+});
+test('التفعيل المشروع بالكود يعمل (دفعة واحدة) ولا يسمح بصف/مدة أخرى', async () => {
+  const db = ctx('e1', 'e1@x.com', true);
+  let b = writeBatch(db); b.update(doc(db, 'codes/FREE1'), { usedBy: 'e1', usedAt: Timestamp.now() }); b.update(doc(db, 'users/e1'), { active: true, activeUntil: null, accessGrade: 0, code: 'FREE1' });
+  await assertSucceeds(b.commit());
+  await seed((x) => setDoc(doc(x, 'codes/G9'), { grade: 9, usedBy: null, expires: null }));
+  b = writeBatch(db); b.update(doc(db, 'codes/G9'), { usedBy: 'e1', usedAt: Timestamp.now() }); b.update(doc(db, 'users/e1'), { active: true, activeUntil: null, accessGrade: 0, code: 'G9' });
+  await assertFails(b.commit());                                                                          // كود الصف ٩ لا يفتح كل الصفوف
+});
+test('تخمين الأكواد: get على معرّف غير موجود لا يكشف شيئًا، ولا list عام للأكواد ولا للروابط', async () => {
+  const db = ctx('e1', 'e1@x.com', true);
+  const s = await getDoc(doc(db, 'parentCodes/zzz.ZZZZZZZZ')); assert.equal(s.exists(), false);
+  await assertFails(getDocs(collection(db, 'parentCodes'))); await assertFails(getDocs(collection(db, 'codes'))); await assertFails(getDocs(collection(db, 'links')));
 });

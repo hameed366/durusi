@@ -94,8 +94,9 @@ service cloud.firestore {
 
     // ربط ولي الأمر: الطالب يُنشئ كودًا مؤقتًا، وولي الأمر يستخدمه مرة واحدة
     match /parentCodes/{code} {
+      // معرّف الوثيقة = معرّف الطالب + '.' + ٨ خانات عشوائية: التخمين يتطلب معرّف طالب غير معلن + الكود
       allow get: if signedIn();
-      allow create: if signedIn() && request.resource.data.studentUid == request.auth.uid
+      allow create: if signedIn() && code.matches(request.auth.uid + '[.][A-Z0-9]{8}') && request.resource.data.studentUid == request.auth.uid
         && request.resource.data.used == false && request.resource.data.expires > request.time
         && request.resource.data.expires < request.time + duration.value(2, 'd');
       allow list: if signedIn() && resource.data.studentUid == request.auth.uid;
@@ -116,9 +117,18 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.parent == request.auth.uid || resource.data.student == request.auth.uid || isAdmin());
     }
 
+    function validProgress(d) {
+      return d.keys().hasOnly(['done', 'marks', 'last', 'schedule', 'practiceLog', 'pos', 'skin', 'grade', 'updatedAt'])
+        && d.get('done', {}) is map && d.get('marks', {}) is map && d.get('pos', {}) is map
+        && d.get('practiceLog', []) is list && d.get('practiceLog', []).size() <= 100
+        && d.get('schedule', []) is list && d.get('schedule', []).size() <= 200
+        && d.get('grade', 10) is int && d.get('grade', 10) >= 6 && d.get('grade', 10) <= 12
+        && d.get('updatedAt', request.time) == request.time;
+    }
     match /progress/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isStaff() || isParentOf(uid));
-      allow write: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && validProgress(request.resource.data);
+      allow delete: if isAdmin();
     }
   }
 }

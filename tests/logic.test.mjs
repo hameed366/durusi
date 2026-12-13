@@ -107,8 +107,9 @@ test('استيراد الكتب: وحدات/دروس/فقرات من علاما�
 });
 test('كود الربط: ٨ خانات من أبجدية بلا حروف ملتبسة', () => {
   const c = ctx.newParentCode ? ctx : null; // crypto غير متاح في vm → نمرّره
-  ctx.crypto = globalThis.crypto; const code = f('newParentCode')();
-  assert.match(code, /^[A-HJ-KM-NP-Z2-9]{8}$/); assert.notEqual(code, f('newParentCode')());
+  ctx.crypto = globalThis.crypto; const code = f('newParentCode')('uid123abcdef');
+  assert.match(code, /^uid123abcdef[.][A-HJ-KM-NP-Z2-9]{8}$/); assert.notEqual(code, f('newParentCode')('uid123abcdef'));
+  const n = f('normPCode'); assert.equal(n(' ' + code + ' '), code); assert.equal(n('https://x.io/?pc=' + code), code); assert.equal(n('ABCDEFGH'), ''); assert.equal(n('a.b'), '');
 });
 
 const IT = (s, x, y, h, w = 40) => ({ str: s, transform: [h, 0, 0, h, x, y], height: h, width: w });

@@ -30,10 +30,14 @@ let S=blankS();
 const LKEY=()=>'durusi_u_'+(ME?ME.uid:'anon');
 let syncT=null;
 const serverTs=()=>firebase.firestore.FieldValue.serverTimestamp();
-function save(){
+let syncDue=0;
+function flushCloud(){clearTimeout(syncT);syncDue=0;if(!db||!ME)return;db.collection('progress').doc(ME.uid).set({done:S.done,marks:S.marks,last:S.last||null,schedule:S.schedule,practiceLog:(S.practiceLog||[]).slice(-100),pos:S.pos||{},skin:S.skin||'emerald',grade:S.grade,updatedAt:serverTs()}).catch(()=>{})}
+/* slow=true: للتحديثات المتكررة (موضع المشاهدة): حفظ محلي فوري ومزامنة سحابية كل ٦٠ ثانية بحد أقصى + عند الإيقاف/المغادرة (يوفّر كتابات Spark) */
+function save(slow){
  try{localStorage.setItem(LKEY(),JSON.stringify(S));localStorage.setItem('durusi_skin',S.skin||'emerald')}catch(e){}
- if(db&&ME){clearTimeout(syncT);syncT=setTimeout(()=>{db.collection('progress').doc(ME.uid).set({done:S.done,marks:S.marks,last:S.last||null,schedule:S.schedule,practiceLog:(S.practiceLog||[]).slice(-100),pos:S.pos||{},skin:S.skin||'emerald',grade:S.grade,updatedAt:serverTs()}).catch(()=>{})},1200)}
+ if(db&&ME){const due=Date.now()+(slow?60000:1200);if(!syncDue||due<syncDue){clearTimeout(syncT);syncDue=due;syncT=setTimeout(flushCloud,Math.max(0,due-Date.now()))}}
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&syncDue)flushCloud()});window.addEventListener('pagehide',()=>{if(syncDue)flushCloud()});
 let V={view:'home',subj:null,sem:1,open:null,lesson:null,quiz:null,confirm:null,authMode:'login'};
 
 /* ---------- roles ---------- */
@@ -46,7 +50,7 @@ async function syncToken(){const u=auth&&auth.currentUser;if(!u)return false;
 async function adminRetry(fn){try{return await fn()}catch(x){if(x&&x.code==='permission-denied'&&isAdminEmail()&&await syncToken())return await fn();throw x}}
 const isTeacher=()=>!!ME&&ME.role==='teacher';
 const isParent=()=>!!ME&&ME.role==='parent';
-let PLAT={mode:'hybrid'},SCHED={};
+let PLAT={mode:'hybrid'},SCHED={},SCHED_ERR={};
 const typeNameX={text:'نص الدرس'};
 const isStaff=()=>isAdmin()||isTeacher();
 const subjectsFor=g=>g<=9?['islamic','arabic','english','quran','math','sci','social','computer']:['islamic','arabic','english','quran','computer','bio','phys','chem','math'];
@@ -116,7 +120,7 @@ function findLesson(sid,id){const C=content(sid);for(const s of [1,2])for(const 
 function watchGrade(g){if(!db||unsubGrade[g])return;unsubGrade[g]=db.collection('content').where('grade','==',g).onSnapshot(qs=>{qs.docChanges().forEach(ch=>{if(ch.type==='removed')delete CONTENT[ch.doc.id];else CONTENT[ch.doc.id]=ch.doc.data()});softRender()},()=>{})}
 async function loadSched(sid,lid){const ck=ckey(sid);if(!db)return;SCHED[ck]=SCHED[ck]||{};
  try{if(isStaff()){if(SCHED[ck]._all)return;SCHED[ck]._all=1;const q=await db.collection('content').doc(ck).collection('lessons').get();q.forEach(d=>{SCHED[ck][d.id]=d.data().url||''});softRender();return}
-  if(SCHED[ck][lid]!==undefined)return;SCHED[ck][lid]='';const d=await db.collection('content').doc(ck).collection('lessons').doc(lid).get();SCHED[ck][lid]=(d.exists&&d.data().url)||'';softRender()}catch(e){delete SCHED[ck][lid]}}
+  if(SCHED[ck][lid]!==undefined||(SCHED_ERR[ck+lid]&&Date.now()-SCHED_ERR[ck+lid]<60000))return;SCHED[ck][lid]='';const d=await db.collection('content').doc(ck).collection('lessons').doc(lid).get();SCHED[ck][lid]=(d.exists&&d.data().url)||'';softRender()}catch(e){delete SCHED[ck][lid];SCHED_ERR[ck+lid]=Date.now()}}
 async function loadUrls(sid){const ck=ckey(sid);if(!db||URLS_LOADED[ck]||!hasAccess())return;URLS_LOADED[ck]=1;
  try{const d=await db.collection('content').doc(ck).collection('secure').doc('urls').get();URLS[ck]=(d.exists&&d.data().urls)||{};if(V.view==='subject'||V.view==='lesson')softRender()}catch(e){URLS_LOADED[ck]=0}}
 
@@ -465,7 +469,7 @@ let PL=null;
 const RATES=[0.75,1,1.25,1.5,2];
 function playerBar(){return `<div class="vbar" id="vbar"><button class="ghost" data-act="vseek" data-v="-10" aria-label="تأخير ١٠ ثوانٍ">−١٠ث</button><button class="ghost" data-act="vseek" data-v="10" aria-label="تقديم ١٠ ثوانٍ">+١٠ث</button><label class="vrate">السرعة <select id="vrate" aria-label="سرعة التشغيل">${RATES.map(r=>`<option value="${r}" ${r===1?'selected':''}>${r}×</option>`).join('')}</select></label><button class="ghost" id="vauto" data-act="vauto" aria-pressed="${!!S.autoNext}">الدرس التالي تلقائيًا</button><span class="vpos muted" id="vpos"></span></div>`}
 function plKey(){return S.grade+'|'+V.lesson}
-function plSave(t,d){if(!PL||!(t>=0))return;const k=plKey();const done=d>0&&t/d>=0.9;if(t<3||done&&PL.ended)delete S.pos[k];else S.pos[k]=Math.floor(t);if(done&&!S.done[k]){S.done[k]=1;toast('أحسنت! تم تسجيل الدرس كمكتمل ✦');const la=document.getElementById('lact');if(la)la.innerHTML=lessonActs()}PL.lastSave=Date.now();save()}
+function plSave(t,d){if(!PL||!(t>=0))return;const k=plKey();const done=d>0&&t/d>=0.9;if(t<3||done&&PL.ended)delete S.pos[k];else S.pos[k]=Math.floor(t);if(done&&!S.done[k]){S.done[k]=1;toast('أحسنت! تم تسجيل الدرس كمكتمل ✦');const la=document.getElementById('lact');if(la)la.innerHTML=lessonActs()}PL.lastSave=Date.now();save(!(PL.ended||done||PL.forceNow))}
 function plNext(){const f=findLesson(V.subj,V.lesson);const n=f&&f.unit.lessons[f.idx+1];if(S.autoNext&&n){go('lesson',{lesson:n.id})}}
 function plPos(){const e=document.getElementById('vpos');if(e&&PL)e.textContent=PL.t>0?fmtT(PL.t)+' / '+fmtT(PL.d):''}
 const fmtT=s=>{s=Math.max(0,Math.floor(s||0));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')}
@@ -708,7 +712,7 @@ document.addEventListener('change',async e=>{if(e.target.id!=='sbFile'||!e.targe
   const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
   if(isObj(o.done))S.done=Object.assign({},S.done,Object.fromEntries(Object.entries(o.done).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&v)));
   if(isObj(o.marks))S.marks=Object.assign({},S.marks,Object.fromEntries(Object.entries(o.marks).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&v)));
-  if(isObj(o.pos))S.pos=Object.assign({},S.pos,Object.fromEntries(Object.entries(o.pos).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&Number.isFinite(v))));
+  if(isObj(o.pos))S.pos=Object.assign({},S.pos,Object.fromEntries(Object.entries(o.pos).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&Number.isFinite(v)&&v>=0&&v<=86400)));
   if(Array.isArray(o.schedule)&&!S.schedule.length)S.schedule=o.schedule.filter(x=>x&&typeof x.subj==='string'&&Number.isInteger(x.day)&&typeof x.time==='string').slice(0,200).map(x=>({day:x.day,time:x.time.slice(0,8),subj:x.subj.slice(0,40),note:String(x.note||'').slice(0,200)}));
   if(Array.isArray(o.practiceLog)&&!(S.practiceLog||[]).length)S.practiceLog=o.practiceLog.filter(x=>x&&Number.isFinite(x.score)&&Number.isFinite(x.total)).slice(-100);
   save();render();toast('تمت استعادة بياناتك')}catch(x){if(m)m.textContent='الملف غير صالح. اختر نسخة تم تصديرها من دروسي.'}});

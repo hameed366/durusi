@@ -48,20 +48,20 @@ function initPlayer(){
  if(v){PL={kind:'file',el:v,t:0,d:0,lastSave:0,ended:false};
   const r=S.pos[k];v.addEventListener('loadedmetadata',()=>{PL.d=v.duration;if(r&&r<v.duration-5&&!PL.swap)v.currentTime=r;if(PL.swap){v.currentTime=PL.swap.t;if(!PL.swap.paused)v.play().catch(()=>{});PL.swap=null}plPos()});
   v.addEventListener('timeupdate',()=>{PL.t=v.currentTime;PL.d=v.duration||PL.d;plPos();if(Date.now()-PL.lastSave>5000)plSave(v.currentTime,v.duration)});
-  v.addEventListener('pause',()=>plSave(v.currentTime,v.duration));
+  v.addEventListener('pause',()=>{PL.forceNow=1;plSave(v.currentTime,v.duration);PL.forceNow=0});
   v.addEventListener('ended',()=>{PL.ended=true;plSave(v.duration,v.duration);plNext()});
   v.addEventListener('error',()=>{const b=document.getElementById('vbar');if(b&&!document.getElementById('verr'))b.insertAdjacentHTML('afterend','<div class="muted" id="verr" role="alert">تعذّر تشغيل الفيديو. تحقّق من الاتصال ثم <button class="ghost" data-act="vretry">أعد المحاولة</button></div>')});
   if(l.cc&&/^https?:\/\//i.test(l.cc)){v.crossOrigin='anonymous';const t=document.createElement('track');t.kind='subtitles';t.label='العربية';t.srclang='ar';t.src=l.cc;v.appendChild(t);if(v.textTracks[0])v.textTracks[0].mode='disabled'}
   return}
  if(fr&&/youtube/.test(fr.src)&&/enablejsapi=1/.test(fr.src)&&document.getElementById('vbar')){
   const boot=()=>{try{PL={kind:'yt',lastSave:0,t:0,d:0,ended:false};
-   PL.yt=new YT.Player(fr,{events:{onReady:()=>{PL.d=PL.yt.getDuration();const r=S.pos[k];if(r&&r<PL.d-5)PL.yt.seekTo(r,true);PL.tick=setInterval(()=>{if(V.view!=='lesson'||!document.body.contains(fr)){clearInterval(PL.tick);return}try{PL.t=PL.yt.getCurrentTime();PL.d=PL.yt.getDuration()||PL.d;plPos();if(Date.now()-PL.lastSave>5000&&PL.yt.getPlayerState()===1)plSave(PL.t,PL.d)}catch(e){}},1000)},onStateChange:e=>{if(e.data===2)plSave(PL.yt.getCurrentTime(),PL.d);if(e.data===0){PL.ended=true;plSave(PL.d,PL.d);plNext()}}}})}catch(e){}};
+   PL.yt=new YT.Player(fr,{events:{onReady:()=>{PL.d=PL.yt.getDuration();const r=S.pos[k];if(r&&r<PL.d-5)PL.yt.seekTo(r,true);PL.tick=setInterval(()=>{if(V.view!=='lesson'||!document.body.contains(fr)){clearInterval(PL.tick);return}try{PL.t=PL.yt.getCurrentTime();PL.d=PL.yt.getDuration()||PL.d;plPos();if(Date.now()-PL.lastSave>5000&&PL.yt.getPlayerState()===1)plSave(PL.t,PL.d)}catch(e){}},1000)},onStateChange:e=>{if(e.data===2){PL.forceNow=1;plSave(PL.yt.getCurrentTime(),PL.d);PL.forceNow=0}if(e.data===0){PL.ended=true;plSave(PL.d,PL.d);plNext()}}}})}catch(e){}};
   if(window.YT&&YT.Player)boot();else{window.onYouTubeIframeAPIReady=boot;if(!document.getElementById('ytapi')){const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}}
   return}
  if(fr&&/player\.vimeo\.com/.test(fr.src)&&document.getElementById('vbar')){
   PL={kind:'vm',lastSave:0,t:0,d:0,ended:false,resume:S.pos[k]||0,
    post:m=>{try{fr.contentWindow.postMessage(JSON.stringify(m),'https://player.vimeo.com')}catch(e){}},
-   onTime:(t,d)=>{plPos();if(Date.now()-PL.lastSave>5000)plSave(t,d)},onPause:(t,d)=>plSave(t,d),onEnd:()=>{plSave(PL.d,PL.d);plNext()}};
+   onTime:(t,d)=>{plPos();if(Date.now()-PL.lastSave>5000)plSave(t,d)},onPause:(t,d)=>{PL.forceNow=1;plSave(t,d);PL.forceNow=0},onEnd:()=>{plSave(PL.d,PL.d);plNext()}};
   fr.addEventListener('load',()=>{PL&&PL.post&&PL.post({method:'addEventListener',value:'ready'})});
   // قد يكون الإطار جاهزًا قبل إضافة المستمع
   setTimeout(()=>PL&&PL.post&&PL.post({method:'ping'}),300);
@@ -94,7 +94,7 @@ const BANK={},BANK_LOAD={};
 const DIFF={easy:'سهل',medium:'متوسط',hard:'صعب'};
 async function loadBank(ck,force){
  if(!db)return BANK[ck]||[];if(BANK_LOAD[ck]&&!force)return BANK[ck]||[];BANK_LOAD[ck]=1;
- try{const q=await db.collection('content').doc(ck).collection('bank').get();BANK[ck]=q.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){BANK[ck]=BANK[ck]||[];BANK_LOAD[ck]=0}
+ try{const q=await db.collection('content').doc(ck).collection('bank').limit(300).get();BANK[ck]=q.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){BANK[ck]=BANK[ck]||[];BANK_LOAD[ck]=0}
  return BANK[ck]}
 function validQuestion(d){
  if(!d||typeof d.q!=='string'||!d.q.trim()||d.q.length>1000)return 'نص السؤال مطلوب (حتى ١٠٠٠ حرف)';
@@ -121,18 +121,22 @@ function weakLessons(log,grade){const m={};(log||[]).filter(a=>a.grade===grade).
 
 /* ---- واجهة الطالب: الاختبارات ---- */
 function vTests(){
- const sids=subjectsFor(S.grade);sids.forEach(s=>loadBank(ckey(s)).then(()=>{if(V.view==='tests'&&!V._bankRendered){V._bankRendered=1;softRender()}}));
+ const sids=subjectsFor(S.grade);   // لا نحمّل البنك هنا: يُحمَّل عند اختيار المادة فقط (يوفّر قراءات Spark)
  const log=(S.practiceLog||[]).filter(a=>a.grade===S.grade).slice(-8).reverse();
  const wk=weakLessons(S.practiceLog,S.grade);
  return `<section class="library-heading"><div class="journey-kicker">تدريب وتقييم</div><h1>اختباراتي</h1><p class="muted">تدريب من بنك الأسئلة الحالي مع تصحيح فوري. للتدريب الذاتي فقط، وليست اختبارات رسمية أو قياسًا معتمدًا للإتقان.</p></section>
  <h2 class="profile-section-title">ابدأ تدريبًا</h2>
- <div class="resource-index">${sids.map(s=>{const n=(BANK[ckey(s)]||[]).length,fb=Array.isArray(QB[s])?QB[s].length:0;return `<button class="item" data-act="qzCfg" data-s="${s}"><span class="library-symbol">${ic('quiz')}</span><span class="t"><b>${SUBJ[s].name}</b><small>${n?n+' سؤالًا في البنك':fb?fb+' أسئلة نموذجية':'لا توجد أسئلة بعد'}</small></span>${ic('chevL')}</button>`}).join('')}</div>
+ <div class="resource-index">${sids.map(s=>{const n=(BANK[ckey(s)]||[]).length;return `<button class="item" data-act="qzCfg" data-s="${s}"><span class="library-symbol">${ic('quiz')}</span><span class="t"><b>${SUBJ[s].name}</b><small>${n?n+' سؤالًا في البنك':'اضغط للبدء'}</small></span>${ic('chevL')}</button>`}).join('')}</div>
  ${wk.length?`<h2 class="profile-section-title">دروس تحتاج مراجعة</h2><div class="resource-index">${wk.map(w=>{const f=findLesson(w.sid,w.lesson);return f?`<button class="item" data-act="lesson" data-s="${w.sid}" data-id="${esc(w.lesson)}"><span class="library-symbol">${ic('notes')}</span><span class="t"><b>${esc(f.lesson.title)}</b><small>${SUBJ[w.sid].name} · أخطأت ${w.n} مرة</small></span>${ic('chevL')}</button>`:''}).join('')}</div>`:''}
  <h2 class="profile-section-title">سجل المحاولات</h2>
  ${log.length?`<div class="resource-index">${log.map(a=>`<div class="item"><span class="library-symbol">${ic('check')}</span><span class="t"><b>${SUBJ[a.subject]?SUBJ[a.subject].name:esc(a.subject)} · ${a.score}/${a.total}</b><small>${new Date(a.at).toLocaleDateString('ar-KW-u-nu-latn')}${a.diff?' · '+(DIFF[a.diff]||''):''}${a.src==='sample'?' · أسئلة نموذجية':''}</small></span></div>`).join('')}</div>`:'<p class="empty">لا توجد محاولات بعد. ابدأ بأي مادة.</p>'}`}
+const LQ={};
+async function loadLessonBank(ck,lid){const k=ck+'/'+lid;if(LQ[k]!==undefined||!db)return;LQ[k]=0;
+ try{const q=await db.collection('content').doc(ck).collection('bank').where('lesson','==',lid).limit(30).get();const list=q.docs.map(d=>Object.assign({id:d.id},d.data()));
+  BANK[ck]=(BANK[ck]||[]).filter(x=>x.lesson!==lid).concat(list);LQ[k]=list.length;if(V.view==='lesson')softRender()}catch(e){LQ[k]=0}}
 function lessonQuizBtn(sid,l){
- const ck=ckey(sid);if(!BANK_LOAD[ck])loadBank(ck).then(()=>{if(V.view==='lesson')softRender()});
- const n=filterBank(BANK[ck]||[],{lesson:l.id}).length;
+ const ck=ckey(sid);loadLessonBank(ck,l.id);
+ const n=LQ[ck+'/'+l.id]||0;
  return n?`<div class="actions"><button class="btn primary" data-act="qzLesson" data-s="${sid}" data-id="${esc(l.id)}">اختبر نفسك في هذا الدرس (${n})</button></div>`:''}
 function qzStartSession(sid,list,meta){
  V.qs=Object.assign({sid,list,i:0,score:0,pick:null,order:null,wrong:[],wrongLessons:[],t0:Date.now()},meta||{});qzDraw()}
@@ -173,8 +177,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 /* ================= أولياء الأمور: ربط آمن بكود مؤقت + تقارير ================= */
 const FAM={links:null,kids:{},busy:false,msg:''};
 const PC_ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function newParentCode(){const a=new Uint32Array(8);crypto.getRandomValues(a);return Array.from(a,x=>PC_ALPHA[x%PC_ALPHA.length]).join('')}
-const normPCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+/* رمز الربط = معرّف الطالب + '.' + ٨ خانات عشوائية (≈٤٠ بت إنتروبيا + معرّف غير معلن): التخمين غير عملي */
+function newParentCode(uid){const a=new Uint32Array(8);crypto.getRandomValues(a);return (uid||ME.uid)+'.'+Array.from(a,x=>PC_ALPHA[x%PC_ALPHA.length]).join('')}
+function normPCode(v){let t=String(v||'').trim();const m=/[?&]pc=([^&#\s]+)/.exec(t);if(m)t=decodeURIComponent(m[1]);t=t.replace(/\s+/g,'');return /^[A-Za-z0-9]{2,40}\.[A-Z0-9]{8}$/.test(t)?t:''}
 function subjOfLesson(id){return String(id).split('-')[0]}
 /* تقرير طالب من وثيقة التقدّم (دالة نقيّة) */
 function childReport(grade,prog,totals){
@@ -216,21 +221,22 @@ function parentCard(){
  loadMyLinks();
  const ls=MYL.links||[];
  return `<div class="card"><b style="font-family:var(--display)">ولي الأمر</b><div class="muted" style="font-size:14px;margin:4px 0 12px">ولّد كودًا مؤقتًا (٢٤ ساعة، يُستخدم مرة واحدة) وأعطه لولي أمرك ليتابع تقدّمك. يمكنك فكّ الربط في أي وقت.</div>
- ${MYL.code?`<div class="code" style="text-align:center;font-size:26px;letter-spacing:3px" dir="ltr">${esc(MYL.code)}</div>`:''}
- <div class="actions"><button class="btn" data-act="pcGen">توليد كود ربط</button>${MYL.code?`<button class="btn" data-act="pcCopy">${ic('copy','i sm')} نسخ</button>`:''}</div>
+ ${MYL.code?`<div class="code" style="text-align:center;font-size:13px;word-break:break-all" dir="ltr">${esc(MYL.code)}</div>`:''}
+ <div class="actions"><button class="btn" data-act="pcGen">توليد كود ربط</button>${MYL.code?`<button class="btn" data-act="pcCopy">${ic('copy','i sm')} نسخ الرمز</button><button class="btn" data-act="pcCopyLink">نسخ رابط الدعوة</button>`:''}</div>
  ${ls.length?`<div style="margin-top:10px">${ls.map(l=>`<div class="item"><div class="t"><b>${esc(l.parentName||'ولي أمر')}</b><small>مرتبط</small></div><button class="ghost" data-act="pcUnlink" data-id="${esc(l.id)}">${V.confirm==='p'+l.id?'تأكيد':'فكّ'}</button></div>`).join('')}</div>`:''}</div>`}
 const MYL={links:null,code:'',busy:false};
 async function loadMyLinks(force){if(!db||!ME||MYL.busy||(MYL.links&&!force))return;MYL.busy=true;
  try{const q=await db.collection('links').where('student','==',ME.uid).get();MYL.links=q.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){MYL.links=[]}
  MYL.busy=false;if(V.view==='account')softRender()}
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
- if(a==='pcGen'){try{const code=newParentCode();await db.collection('parentCodes').doc(code).set({studentUid:ME.uid,used:false,usedBy:null,createdAt:serverTs(),expires:firebase.firestore.Timestamp.fromMillis(Date.now()+24*3600e3)});MYL.code=code;render();toast('تم توليد الكود')}catch(x){toast(errMsg(x))}}
+ if(a==='pcGen'){try{const code=newParentCode(ME.uid);await db.collection('parentCodes').doc(code).set({studentUid:ME.uid,used:false,usedBy:null,createdAt:serverTs(),expires:firebase.firestore.Timestamp.fromMillis(Date.now()+24*3600e3)});MYL.code=code;render();toast('تم توليد الكود')}catch(x){toast(errMsg(x))}}
  else if(a==='pcCopy'){try{await navigator.clipboard.writeText(MYL.code);toast('تم النسخ')}catch(x){toast('انسخ الكود يدويًا')}}
+ else if(a==='pcCopyLink'){const u=new URL(SITE_URL||location.href,location.href);u.searchParams.set('pc',MYL.code);try{await navigator.clipboard.writeText(u.href);toast('تم نسخ رابط الدعوة')}catch(x){toast('انسخ الرمز يدويًا')}}
  else if(a==='pcUnlink'){const id=el.dataset.id;if(V.confirm!=='p'+id){V.confirm='p'+id;render();return}V.confirm=null;try{await db.collection('links').doc(id).delete();MYL.links=(MYL.links||[]).filter(l=>l.id!==id);render();toast('تم فكّ الربط')}catch(x){toast(errMsg(x))}}
- else if(a==='famLink'){sheet(`<h2>ربط ابن/ابنة</h2><form id="famF"><label for="fc">كود الربط من حساب الطالب</label><input id="fc" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="12" required placeholder="XXXXXXXX"><div class="muted" id="ferr" role="alert" style="color:#fecaca;margin-top:6px"></div><button class="btn primary" style="width:100%;margin-top:14px">ربط</button></form>`)}
+ else if(a==='famLink'){sheet(`<h2>ربط ابن/ابنة</h2><form id="famF"><label for="fc">رمز أو رابط الدعوة من حساب الطالب</label><input id="fc" dir="ltr" autocomplete="off" autocapitalize="off" required placeholder="…" value="${esc(V.pendingPc||'')}"><div class="muted" id="ferr" role="alert" style="color:#fecaca;margin-top:6px"></div><button class="btn primary" style="width:100%;margin-top:14px">ربط</button></form>`)}
  else if(a==='famUnlink'){const id=el.dataset.id;if(V.confirm!=='u'+id){V.confirm='u'+id;render();return}V.confirm=null;try{await db.collection('links').doc(id).delete();FAM.links=FAM.links.filter(l=>l.id!==id);render();toast('تم فكّ الربط')}catch(x){toast(errMsg(x))}}});
 document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='famF')return;e.preventDefault();
- const err=m=>{const x=document.getElementById('ferr');if(x)x.textContent=m};const code=normPCode(document.getElementById('fc').value);if(code.length<8){err('الكود ٨ خانات');return}
+ const err=m=>{const x=document.getElementById('ferr');if(x)x.textContent=m};const code=normPCode(document.getElementById('fc').value);if(!code){err('الرمز غير صحيح؛ الصقه كما وصلك كاملًا');return}
  busyBtn(f,true);
  try{const ref=db.collection('parentCodes').doc(code),d=await ref.get();if(!d.exists){err('الكود غير صحيح');busyBtn(f,false);return}
   const c=d.data();if(c.used){err('هذا الكود استُخدم من قبل');busyBtn(f,false);return}if(toDate(c.expires)<new Date()){err('انتهت صلاحية الكود؛ اطلب كودًا جديدًا');busyBtn(f,false);return}
@@ -406,3 +412,9 @@ function vDash(){
  else body=({students:dashStudents,teachers:dashTeachers,codes:dashCodes,data:dashData,mysubj:dashMySubj,bank:dashBank,books:dashBooks,stats:dashStats,platform:dashPlatform}[ADM.tab]||dashStudents)();
  return `<div class="sec-head" style="margin-top:0"><div><h1 style="font-size:24px">${isAdmin()?'لوحة الإدارة':'لوحة المعلم'}</h1><div class="muted">${isAdmin()?'المستخدمون والمحتوى والأسئلة والإحصائيات والمنصة':'طلابك وموادك وأسئلتك'}</div></div><button class="iconbtn" data-act="dashRefresh" aria-label="تحديث">${ic('refresh')}</button></div>
  <div class="tabs scroll" role="tablist">${tabs.map(([k,n])=>`<button role="tab" aria-selected="${ADM.tab===k}" data-act="dtab" data-v="${k}">${n}</button>`).join('')}</div>${body}`}
+
+/* رابط دعوة ولي الأمر: ?pc=الرمز — يُحفظ ويُفتح نموذج الربط بعد تسجيل دخول ولي الأمر */
+try{const q=new URLSearchParams(location.search).get('pc');if(q&&normPCode(q)){sessionStorage.setItem('durusi_pc',q);history.replaceState(null,'',location.pathname)}}catch(e){}
+function pcPending(){try{return sessionStorage.getItem('durusi_pc')||''}catch(e){return ''}}
+const _vFamilyBase=vFamily;
+vFamily=function(){const p=pcPending();if(p&&!V._pcShown&&FAM.links){V._pcShown=1;V.pendingPc=p;try{sessionStorage.removeItem('durusi_pc')}catch(e){}setTimeout(()=>document.querySelector('[data-act=famLink]')&&document.querySelector('[data-act=famLink]').click(),50)}return _vFamilyBase()};

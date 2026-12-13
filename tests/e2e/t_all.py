@@ -55,12 +55,12 @@ async def main():
         # --- parent flow
         db={'users/u1':{'name':'ابني','email':'s@x.com','grade':10,'role':'student','active':False},
             'progress/u1':{'done':{'10|math-s1-u0-l0':1},'pos':{'10|math-s1-u0-l7':20},'practiceLog':[{'grade':10,'subject':'math','score':3,'total':4,'at':'2026-12-01'}]},
-            'parentCodes/ABCD2345':{'studentUid':'u1','used':False,'usedBy':None,'expires':{'toDate':'x'}},'content/g10_math':CONTENT}
+            'parentCodes/u1.ABCD2345':{'studentUid':'u1','used':False,'usedBy':None,'expires':{'toDate':'x'}},'content/g10_math':CONTENT}
         pg=await page(p,'parent',db=db);await pg.evaluate(C)
-        await pg.evaluate("window.__DB['parentCodes/ABCD2345'].expires={toDate:()=>new Date(Date.now()+3600e3)}")
+        await pg.evaluate("window.__DB['parentCodes/u1.ABCD2345'].expires={toDate:()=>new Date(Date.now()+3600e3)}")
         print('parent view:',await pg.evaluate("V.view"),'nav:',await pg.evaluate("[...document.querySelectorAll('#nav button')].map(b=>b.innerText.trim()).join(',')"))
-        await pg.click('[data-act=famLink]');await pg.fill('#fc','abcd-2345');await pg.click('#famF button');await pg.wait_for_timeout(900)
-        print('link doc:',await pg.evaluate("JSON.stringify(Object.keys(window.__DB).filter(k=>k.startsWith('links/')))"),'code used:',await pg.evaluate("window.__DB['parentCodes/ABCD2345'].used"))
+        await pg.click('[data-act=famLink]');await pg.fill('#fc','u1.ABCD2345');await pg.click('#famF button');await pg.wait_for_timeout(900)
+        print('link doc:',await pg.evaluate("JSON.stringify(Object.keys(window.__DB).filter(k=>k.startsWith('links/')))"),'code used:',await pg.evaluate("window.__DB['parentCodes/u1.ABCD2345'].used"))
         print('report:',await pg.evaluate("document.getElementById('app').innerText.replace(/\\n/g,' ').slice(0,260)"))
         await pg.screenshot(path='fam.png')
         await pg.fill('#fc','ZZZZZZZZ') if False else None
