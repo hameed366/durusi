@@ -56,6 +56,8 @@ const toDate=t=>t&&t.toDate?t.toDate():(t instanceof Date?t:null);
 function accessOf(u){if(!u||!u.active)return 'off';const d=toDate(u.activeUntil);if(d&&d<new Date())return 'exp';return 'on'}
 const hasAccess=(g=S.grade)=>isStaff()||(accessOf(ME)==='on'&&(!ME.accessGrade||ME.accessGrade===g));
 const unitLocked=u=>!u.free&&!hasAccess();
+const notYet=l=>!!(l&&l.publishAt&&!isStaff()&&Date.parse(l.publishAt)>Date.now());
+const fmtAt=s=>{try{return new Date(s).toLocaleString(getLang()==='en'?'en-GB':'ar-KW',{dateStyle:'medium',timeStyle:'short'})}catch(e){return s}};
 const roleName=()=>isAdmin()?'مدير المنصة':isTeacher()?'معلم':'طالب';
 const fmtDate=d=>d?d.toLocaleDateString('ar-KW-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}):'';
 const stPill=st=>({on:'<span class="st on">مشترك</span>',off:'<span class="st off">غير مشترك</span>',exp:'<span class="st exp">انتهى الاشتراك</span>'}[st]);
@@ -186,7 +188,7 @@ function vSubject(){
  ${content(sid).tpl?`<div class="cta">${ic('info')}<div class="t"><b>قالب مقترح غير منشور</b><div class="muted" style="font-size:14px">${E?'الطلاب يرون هذه المادة فارغة. عدّل القالب أو انشره كما هو، أو احذف ما لا تحتاجه.':'هذه الوحدات اقتراح فقط ولا تظهر للطلاب حتى ينشرها معلم المادة أو المدير.'}</div></div>${E?`<button class="btn primary" data-act="pubTpl">نشر</button>`:''}</div>`:''}
  ${C.length?C.map(u=>{const a=u.lessons.length,d=u.lessons.filter(l=>isDone(l.id)).length,p=a?Math.round(d/a*100):0,open=V.open===u.id,lk=unitLocked(u);
   return `<div class="unit ${open?'open':''}"><button class="uhead" data-act="unit" data-id="${u.id}" aria-expanded="${open}">${ic('chevD','i chev')}<div class="t"><b>${esc(u.title)}</b><small>${a} دروس ${u.free?'<span class="st on">مجاني</span>':lk?`<span class="st off">${ic('lock','i sm')} للمشتركين</span>`:''}</small></div>${ring(p,open?'#fff':'var(--accent)')}</button>
-  ${open?`<div class="lessons">${u.lessons.map(l=>`<button class="lesson" data-act="lesson" data-s="${sid}" data-id="${l.id}"><span class="lt">${l.type==='video'?'<svg viewBox="0 0 24 24" style="fill:#fff;width:16px;height:16px"><path d="M8 5v14l11-7z"/></svg>':ic(typeIcon[l.type])}</span><span class="t">${esc(l.title)}<br><small>${typeName[l.type]} · ${esc(l.dur)}</small></span>${lk?`<span class="done">${ic('lock','i sm')}</span>`:`<span class="done ${isDone(l.id)?'on':''}">${isDone(l.id)?ic('check'):''}</span>`}</button>`).join('')||'<div class="muted" style="padding:6px">لا توجد دروس بعد</div>'}</div>
+  ${open?`<div class="lessons">${u.lessons.map(l=>`<button class="lesson" data-act="lesson" data-s="${sid}" data-id="${l.id}"><span class="lt">${l.type==='video'?'<svg viewBox="0 0 24 24" style="fill:#fff;width:16px;height:16px"><path d="M8 5v14l11-7z"/></svg>':ic(typeIcon[l.type])}</span><span class="t">${esc(l.title)}<br><small>${typeName[l.type]} · ${esc(l.dur)}${l.publishAt&&Date.parse(l.publishAt)>Date.now()?` · ⏳ ${esc(fmtAt(l.publishAt))}`:''}</small></span>${lk?`<span class="done">${ic('lock','i sm')}</span>`:`<span class="done ${isDone(l.id)?'on':''}">${isDone(l.id)?ic('check'):''}</span>`}</button>`).join('')||'<div class="muted" style="padding:6px">لا توجد دروس بعد</div>'}</div>
   ${E?`<div class="tools"><button class="ghost" data-act="addL" data-u="${u.id}">+ درس</button><button class="ghost" data-act="renU" data-u="${u.id}">إعادة تسمية</button><button class="ghost" data-act="freeU" data-u="${u.id}">${u.free?'جعلها للمشتركين':'جعلها مجانية'}</button><button class="ghost danger" data-act="delU" data-u="${u.id}">${V.confirm==='u'+u.id?'اضغط للتأكيد':'حذف الوحدة'}</button></div>`:''}`:''}</div>`}).join(''):`<div class="empty">${E?'لا توجد وحدات في هذا الفصل – أضف وحدة من الزر أعلاه':'لم يُضف محتوى لهذا الفصل بعد. سيظهر هنا فور نشره.'}</div>`}`;
 }
 function lessonActs(){const done=isDone(V.lesson),mk=!!S.marks[S.grade+'|'+V.lesson];return `<button class="btn ${done?'okb':'primary'}" data-act="done">${ic('check')} ${done?'تم الإنهاء':'تحديد كمكتمل'}</button><button class="btn" data-act="mark">${ic('mark')} ${mk?'محفوظ في مرجعك':'حفظ في مرجعك'}</button>`}
@@ -195,15 +197,16 @@ function vLesson(){
  loadUrls(sid);
  const l=f.lesson,u=f.unit,E=canEdit(sid),lk=unitLocked(u);
  const prev=u.lessons[f.idx-1],next=u.lessons[f.idx+1];
- let media,pcls='player',ylink='';const em=(!lk&&l.url)?embedOf(l.url):null;
- if(lk)media=`<div><div class="pb">${ic('lock')}</div><b>هذا الدرس للمشتركين</b><div class="muted" style="font-size:13px;margin:4px 0 12px">أدخل كود التفعيل لفتح كل الدروس</div><button class="btn primary" data-act="redeem">${ic('key')} تفعيل الاشتراك</button></div>`;
+ let media,pcls='player',ylink='';const ny=notYet(l);const em=(!lk&&!ny&&l.url)?embedOf(l.url):null;
+ if(ny)media=`<div><div class="pb">${ic('lock')}</div><b>هذا الدرس غير متاح بعد</b><div class="muted" style="font-size:13px;margin-top:4px">يُنشر في ${esc(fmtAt(l.publishAt))}</div></div>`;
+ else if(lk)media=`<div><div class="pb">${ic('lock')}</div><b>هذا الدرس للمشتركين</b><div class="muted" style="font-size:13px;margin:4px 0 12px">أدخل كود التفعيل لفتح كل الدروس</div><button class="btn primary" data-act="redeem">${ic('key')} تفعيل الاشتراك</button></div>`;
  else if(em&&l.type!=='quiz'){pcls='player embed';if(em.k==='yt'&&NATIVE)em.src=SITE+'player.html?v='+encodeURIComponent(em.id);ylink=em.k==='yt'?`<a class="ylink" href="https://www.youtube.com/watch?v=${esc(em.id)}" target="_blank" rel="noopener">لا يعمل الفيديو؟ افتحه في يوتيوب</a>`:'';media=em.k==='file'?`<video id="vid" src="${esc(em.src)}" controls playsinline preload="metadata"></video>`:`<iframe src="${esc(em.src)}" title="${esc(l.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
  else if(l.type==='quiz')media=`<div><div class="pb">${ic('quiz')}</div><b>${esc(l.title)}</b><div style="margin-top:12px"><button class="btn primary" data-act="quiz">ابدأ الاختبار</button></div></div>`;
  else if(l.url)media=`<div><div class="pb">${l.type==='pdf'?ic('file'):play}</div><a class="btn primary" href="${esc(l.url)}" target="_blank" rel="noopener">${l.type==='pdf'?'فتح الملف':'تشغيل الفيديو'} ${ic('link')}</a><div class="muted" style="font-size:13px;margin-top:8px">يفتح في نافذة جديدة</div></div>`;
  else media=`<div><div class="pb">${l.type==='pdf'?ic('file'):play}</div><b>${l.type==='pdf'?'الملف':'الفيديو'} قيد الإضافة</b><div class="muted" style="font-size:13px">${E?'أضف الرابط من زر التعديل بالأسفل':'سيضيفه المعلم قريبًا'}</div></div>`;
  return `<div class="topbar"><button class="iconbtn" data-act="toSubj" aria-label="رجوع">${ic('chevR')}</button><div style="flex:1;min-width:0;align-self:center"><div class="muted" style="font-size:13px">${s.name} · ${esc(u.title)}</div><h1 style="font-size:20px">${esc(l.title)}</h1></div></div>
  <div class="${pcls}" style="--c:${s.c}">${media}</div>${(em&&em.k==='file')||(em&&em.k==='yt'&&!NATIVE)?playerBar():''}${ylink}
- ${lk?'':`<div class="actions" id="lact">${lessonActs()}</div>`}
+ ${lk||ny?'':`<div class="actions" id="lact">${lessonActs()}</div>`}
  <div class="card"><div class="row" style="justify-content:space-between"><span class="muted">النوع</span><b>${typeName[l.type]}</b></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">المدة / الحجم</span><b>${esc(l.dur)}</b></div>${teacherOf(sid).name?`<div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">المعلم</span><b>${esc(teacherOf(sid).name)}</b></div>`:''}</div>
  ${E?`<div class="actions"><button class="btn" data-act="editL">${ic('edit')} تعديل الدرس</button><button class="btn" data-act="delL" style="color:#fecaca">${ic('trash')} ${V.confirm==='l'+l.id?'اضغط للتأكيد':'حذف'}</button></div>`:''}
  <div class="actions">${prev?`<button class="btn" data-act="lesson" data-s="${sid}" data-id="${prev.id}">${ic('chevR')} السابق</button>`:'<span></span>'}${next?`<button class="btn" data-act="lesson" data-s="${sid}" data-id="${next.id}">التالي ${ic('chevL')}</button>`:'<span></span>'}</div>`;
@@ -226,6 +229,7 @@ function vAccount(){
  ${isTeacher()?`<div class="card"><b style="font-family:var(--display)">موادك</b><div class="chips">${(ME.subjects||[]).map(ck=>`<button class="chip" data-act="openCk" data-v="${ck}">${esc(ckName(ck))}</button>`).join('')||'<span class="muted">لم يحدد لك المدير مواد بعد</span>'}</div></div>`:''}
  <div class="card"><label for="nm" style="margin-top:0">الاسم</label><input id="nm" value="${esc(ME.name)}"><label for="gr">${isStaff()?'الصف المعروض':'الصف'}</label><select id="gr">${GRADES.map(g=>`<option value="${g}" ${g===S.grade?'selected':''}>الصف ${g}</option>`).join('')}</select>
  <div style="margin-top:14px"><button class="btn primary" data-act="saveAcc">حفظ</button></div></div>
+ <div class="card"><b style="font-family:var(--display)">نسخة احتياطية لبياناتي</b><div class="muted" style="font-size:14px;margin:4px 0 12px">تصدير تقدّمك ومحفوظاتك وجدولك في ملف، واستعادته عند الحاجة.</div><div class="actions"><button class="btn" data-act="sbExport">تصدير</button><label class="btn" for="sbFile" style="cursor:pointer">استعادة</label><input id="sbFile" type="file" accept="application/json,.json" hidden></div><div class="muted" id="sbMsg" role="status" style="font-size:13px;margin-top:8px"></div></div>
  ${langCard()}
  <div class="card"><b style="font-family:var(--display)">ألوان المنصة ✦</b><div class="muted" style="font-size:14px">اختر الثيم اللي يعجبك</div>${skinGrid()}</div>
  ${standalone()?'':`<div class="card"><div class="switch"><div><b style="font-family:var(--display)">تثبيت التطبيق</b><div class="muted" style="font-size:14px">أضف دروسي إلى الشاشة الرئيسية ليعمل كتطبيق</div></div><button class="btn primary" data-act="install">تثبيت</button></div></div>`}
@@ -408,9 +412,10 @@ function lessonForm(l){
  <label for="ly">النوع</label><select id="ly">${['video','pdf','quiz'].map(t=>`<option value="${t}" ${l?.type===t?'selected':''}>${typeName[t]}</option>`).join('')}</select>
  <label for="ld">المدة أو الحجم</label><input id="ld" value="${esc(l?.dur||'20 د')}">
  <label for="lu">الرابط: فيديو يوتيوب أو Vimeo، أو ملف من Google Drive</label><input id="lu" dir="ltr" placeholder="https://" value="${esc(l?.url||'')}">
+ <label for="lp">جدولة النشر (اختياري): يظهر للطلاب بعد هذا الموعد</label><input id="lp" type="datetime-local" dir="ltr" value="${esc(l?.publishAt?toLocalInput(l.publishAt):'')}"><div class="muted" style="font-size:12px;margin-top:4px">ملاحظة: الجدولة تخفي الدرس في التطبيق فقط؛ لا تُعدّ حماية للرابط.</div>
  <button class="btn primary" style="width:100%;margin-top:16px">حفظ</button></form>`);
 }
-
+const toLocalInput=s=>{const d=new Date(s);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 
 function vLibrary(){
  const filter=['all','pdf','saved'].includes(V.libraryFilter)?V.libraryFilter:'all';
@@ -518,6 +523,7 @@ document.addEventListener('click',async e=>{
   case 'vseek':plSeek(+el.dataset.v);break;
   case 'vauto':S.autoNext=!S.autoNext;el.setAttribute('aria-pressed',S.autoNext);save();break;
   case 'vretry':if(PL&&PL.el){const v=PL.el;v.load();const m=document.getElementById('verr');if(m)m.remove()}break;
+  case 'sbExport':{const keys=['done','marks','schedule','practiceLog','pos','skin','autoNext'];const o={app:'durusi',v:1,at:new Date().toISOString(),grade:S.grade};keys.forEach(k=>o[k]=S[k]);const b=new Blob([JSON.stringify(o)],{type:'application/json'});const u=URL.createObjectURL(b);const x=document.createElement('a');x.href=u;x.download='durusi-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('تم تصدير النسخة');break}
   case 'lang':setLang(el.dataset.v);break;
   case 'skins':sheet(`<h2>ألوان المنصة ✦</h2><p class="muted" style="margin:0">اختر الثيم اللي يعجبك</p>${skinGrid()}`);break;
   case 'skin':{S.skin=el.dataset.v;save();applySkin();const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/3,34);document.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.skin));if(V.view==='account')render();break}
@@ -587,7 +593,7 @@ document.addEventListener('submit',async e=>{
    await adminRetry(()=>{const b=db.batch();made.forEach(id=>b.set(db.collection('codes').doc(id),{grade:g,expires,note,usedBy:null,usedAt:null,createdAt:serverTs()}));return b.commit()});ADM.codes=made.map(id=>({id,grade:g,expires,note,usedBy:null})).concat(ADM.codes||[]);ADM.codeFilter='unused';render();toast(`تم توليد ${n} ${n>2&&n<11?'أكواد':'كود'}`)}
   catch(x){toast(errMsg(x));busyBtn(f,false)}return}
  if(f.id==='uf'){const C=editable(sid);if(V.formU){C[V.sem].find(x=>x.id===V.formU).title=$('ut')}else{const id=`${sid}-c${Date.now()}`;C[V.sem].push({id,title:$('ut'),free:false,lessons:[]});V.open=id}V.formU=null;closeSheet();await commit(sid,C);return}
- if(f.id==='lf'){const C=editable(sid);const u=C[V.sem].find(x=>x.id===V.formL.u)||C[1].concat(C[2]).find(x=>x.id===V.formL.u);const data={title:$('lt'),type:$('ly'),dur:$('ld'),url:$('lu')};
+ if(f.id==='lf'){const C=editable(sid);const u=C[V.sem].find(x=>x.id===V.formL.u)||C[1].concat(C[2]).find(x=>x.id===V.formL.u);const data={title:$('lt'),type:$('ly'),dur:$('ld'),url:$('lu')};const pv=document.getElementById('lp').value;const pd=pv?new Date(pv):null;data.publishAt=pd&&!isNaN(pd)?pd.toISOString():'';
   if(V.formL.id){Object.assign(u.lessons.find(l=>l.id===V.formL.id),data)}else u.lessons.push({id:`${sid}-c${Date.now()}`,...data});closeSheet();await commit(sid,C);toast('تم حفظ الدرس');return}
  if(f.id==='tf'){const T={name:$('tn'),qual:$('tq')};const ck=ckey(sid);CONTENT[ck]=Object.assign({},CONTENT[ck],{teacher:T});closeSheet();render();
   try{await db.collection('content').doc(ck).set({grade:S.grade,sid,teacher:T},{merge:true})}catch(x){toast(errMsg(x))}return}
@@ -668,3 +674,12 @@ function boot(){
 render();boot();
 
 document.addEventListener('change',e=>{if(e.target.id==='vrate')plRate(+e.target.value)});
+document.addEventListener('change',async e=>{if(e.target.id!=='sbFile'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';const m=document.getElementById('sbMsg');
+ try{if(f.size>2e6)throw 0;const o=JSON.parse(await f.text());if(!o||o.app!=='durusi'||o.v!==1)throw 0;
+  const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(isObj(o.done))S.done=Object.assign({},S.done,Object.fromEntries(Object.entries(o.done).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&v)));
+  if(isObj(o.marks))S.marks=Object.assign({},S.marks,Object.fromEntries(Object.entries(o.marks).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&v)));
+  if(isObj(o.pos))S.pos=Object.assign({},S.pos,Object.fromEntries(Object.entries(o.pos).filter(([k,v])=>/^\d+\|[\w-]+$/.test(k)&&Number.isFinite(v))));
+  if(Array.isArray(o.schedule)&&!S.schedule.length)S.schedule=o.schedule.filter(x=>x&&typeof x.subj==='string'&&Number.isInteger(x.day)&&typeof x.time==='string').slice(0,200).map(x=>({day:x.day,time:x.time.slice(0,8),subj:x.subj.slice(0,40),note:String(x.note||'').slice(0,200)}));
+  if(Array.isArray(o.practiceLog)&&!(S.practiceLog||[]).length)S.practiceLog=o.practiceLog.filter(x=>x&&Number.isFinite(x.score)&&Number.isFinite(x.total)).slice(-100);
+  save();render();toast('تمت استعادة بياناتك')}catch(x){if(m)m.textContent='الملف غير صالح. اختر نسخة تم تصديرها من دروسي.'}});
