@@ -288,3 +288,5 @@ body{transition:background-color .5s}
 .langsw{display:flex;justify-content:center;margin:12px 0}.ghost[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 :root[dir=ltr] .nav .in,:root[dir=ltr] .card,:root[dir=ltr] h1,:root[dir=ltr] h2{text-align:start}
 :root[dir=ltr] .item>svg:last-child,:root[dir=ltr] .library-row>svg:last-child{transform:scaleX(-1)}
+
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.vbar .vrate{display:flex;gap:6px;align-items:center;font-size:14px}.vbar select{min-height:40px;border-radius:10px;padding:0 8px}.player video{width:100%;height:100%;display:block;background:#000;border-radius:inherit}

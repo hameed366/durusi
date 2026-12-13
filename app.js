@@ -25,14 +25,14 @@ let AUTH='loading',ME=null,auth=null,db=null,unsubMe=null,unsubGrade={},PENDING=
 const CONTENT={},URLS={},URLS_LOADED={};
 let ADM={tab:'students',users:null,codes:null,progress:null,q:'',busy:false,codeFilter:'unused'};
 function localSkin(){try{return localStorage.getItem('durusi_skin')||'emerald'}catch(e){return 'emerald'}}
-function blankS(){return {grade:10,done:{},marks:{},last:null,schedule:[],practiceLog:[],skin:localSkin()}}
+function blankS(){return {grade:10,done:{},marks:{},last:null,schedule:[],practiceLog:[],pos:{},autoNext:false,skin:localSkin()}}
 let S=blankS();
 const LKEY=()=>'durusi_u_'+(ME?ME.uid:'anon');
 let syncT=null;
 const serverTs=()=>firebase.firestore.FieldValue.serverTimestamp();
 function save(){
  try{localStorage.setItem(LKEY(),JSON.stringify(S));localStorage.setItem('durusi_skin',S.skin||'emerald')}catch(e){}
- if(db&&ME){clearTimeout(syncT);syncT=setTimeout(()=>{db.collection('progress').doc(ME.uid).set({done:S.done,marks:S.marks,last:S.last||null,schedule:S.schedule,practiceLog:(S.practiceLog||[]).slice(-100),skin:S.skin||'emerald',grade:S.grade,updatedAt:serverTs()}).catch(()=>{})},1200)}
+ if(db&&ME){clearTimeout(syncT);syncT=setTimeout(()=>{db.collection('progress').doc(ME.uid).set({done:S.done,marks:S.marks,last:S.last||null,schedule:S.schedule,practiceLog:(S.practiceLog||[]).slice(-100),pos:S.pos||{},skin:S.skin||'emerald',grade:S.grade,updatedAt:serverTs()}).catch(()=>{})},1200)}
 }
 let V={view:'home',subj:null,sem:1,open:null,lesson:null,quiz:null,confirm:null,authMode:'login'};
 
@@ -105,7 +105,7 @@ async function loadUrls(sid){const ck=ckey(sid);if(!db||URLS_LOADED[ck]||!hasAcc
 function embedOf(u){try{const x=new URL(u);const h=x.hostname.replace(/^(www|m)\./,'');let id=null;
  if(h==='youtu.be')id=x.pathname.slice(1).split('/')[0];
  else if(h.endsWith('youtube.com')||h.endsWith('youtube-nocookie.com')){id=x.searchParams.get('v');if(!id){const m=x.pathname.match(/\/(embed|shorts|live|v)\/([\w-]{6,})/);if(m)id=m[2]}}
- if(id)return{k:'yt',id,src:`https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`};
+ if(id)return{k:'yt',id,src:`https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1`};
  if(h.endsWith('vimeo.com')){const m=x.pathname.match(/(\d{6,})/);if(m)return{k:'vm',src:`https://player.vimeo.com/video/${m[1]}?playsinline=1`}}
  if(h==='drive.google.com'){const m=x.pathname.match(/\/d\/([\w-]+)/)||[0,x.searchParams.get('id')];if(m[1])return{k:'drive',src:`https://drive.google.com/file/d/${m[1]}/preview`}}
  if(/\.(mp4|webm|mov)$/i.test(x.pathname))return{k:'file',src:u};
@@ -197,12 +197,12 @@ function vLesson(){
  const prev=u.lessons[f.idx-1],next=u.lessons[f.idx+1];
  let media,pcls='player',ylink='';const em=(!lk&&l.url)?embedOf(l.url):null;
  if(lk)media=`<div><div class="pb">${ic('lock')}</div><b>هذا الدرس للمشتركين</b><div class="muted" style="font-size:13px;margin:4px 0 12px">أدخل كود التفعيل لفتح كل الدروس</div><button class="btn primary" data-act="redeem">${ic('key')} تفعيل الاشتراك</button></div>`;
- else if(em&&l.type!=='quiz'){pcls='player embed';if(em.k==='yt'&&NATIVE)em.src=SITE+'player.html?v='+encodeURIComponent(em.id);ylink=em.k==='yt'?`<a class="ylink" href="https://www.youtube.com/watch?v=${esc(em.id)}" target="_blank" rel="noopener">لا يعمل الفيديو؟ افتحه في يوتيوب</a>`:'';media=em.k==='file'?`<video src="${esc(em.src)}" controls playsinline preload="metadata"></video>`:`<iframe src="${esc(em.src)}" title="${esc(l.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
+ else if(em&&l.type!=='quiz'){pcls='player embed';if(em.k==='yt'&&NATIVE)em.src=SITE+'player.html?v='+encodeURIComponent(em.id);ylink=em.k==='yt'?`<a class="ylink" href="https://www.youtube.com/watch?v=${esc(em.id)}" target="_blank" rel="noopener">لا يعمل الفيديو؟ افتحه في يوتيوب</a>`:'';media=em.k==='file'?`<video id="vid" src="${esc(em.src)}" controls playsinline preload="metadata"></video>`:`<iframe src="${esc(em.src)}" title="${esc(l.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
  else if(l.type==='quiz')media=`<div><div class="pb">${ic('quiz')}</div><b>${esc(l.title)}</b><div style="margin-top:12px"><button class="btn primary" data-act="quiz">ابدأ الاختبار</button></div></div>`;
  else if(l.url)media=`<div><div class="pb">${l.type==='pdf'?ic('file'):play}</div><a class="btn primary" href="${esc(l.url)}" target="_blank" rel="noopener">${l.type==='pdf'?'فتح الملف':'تشغيل الفيديو'} ${ic('link')}</a><div class="muted" style="font-size:13px;margin-top:8px">يفتح في نافذة جديدة</div></div>`;
  else media=`<div><div class="pb">${l.type==='pdf'?ic('file'):play}</div><b>${l.type==='pdf'?'الملف':'الفيديو'} قيد الإضافة</b><div class="muted" style="font-size:13px">${E?'أضف الرابط من زر التعديل بالأسفل':'سيضيفه المعلم قريبًا'}</div></div>`;
  return `<div class="topbar"><button class="iconbtn" data-act="toSubj" aria-label="رجوع">${ic('chevR')}</button><div style="flex:1;min-width:0;align-self:center"><div class="muted" style="font-size:13px">${s.name} · ${esc(u.title)}</div><h1 style="font-size:20px">${esc(l.title)}</h1></div></div>
- <div class="${pcls}" style="--c:${s.c}">${media}</div>${ylink}
+ <div class="${pcls}" style="--c:${s.c}">${media}</div>${(em&&em.k==='file')||(em&&em.k==='yt'&&!NATIVE)?playerBar():''}${ylink}
  ${lk?'':`<div class="actions" id="lact">${lessonActs()}</div>`}
  <div class="card"><div class="row" style="justify-content:space-between"><span class="muted">النوع</span><b>${typeName[l.type]}</b></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">المدة / الحجم</span><b>${esc(l.dur)}</b></div>${teacherOf(sid).name?`<div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted">المعلم</span><b>${esc(teacherOf(sid).name)}</b></div>`:''}</div>
  ${E?`<div class="actions"><button class="btn" data-act="editL">${ic('edit')} تعديل الدرس</button><button class="btn" data-act="delL" style="color:#fecaca">${ic('trash')} ${V.confirm==='l'+l.id?'اضغط للتأكيد':'حذف'}</button></div>`:''}
@@ -428,6 +428,34 @@ function vTests(){
  <h2 class="profile-section-title">سجل المحاولات</h2><div class="resource-index">${records.length?records.map(x=>`<div class="practice-record"><div><b>${SUBJ[x.subject].name}</b><small>${esc(String(x.at||'').slice(0,10))}</small></div><strong>${x.score} / ${x.total}</strong></div>`).join(''):'<p class="empty">ستظهر نتائجك الفعلية بعد إنهاء جولة تدريب.</p>'}</div>`;
 }
 
+
+/* ---------- مشغل الفيديو: سرعات، تقديم/تأخير، استكمال من آخر نقطة، إكمال تلقائي، الدرس التالي ---------- */
+let PL=null;
+const RATES=[0.75,1,1.25,1.5,2];
+function playerBar(){return `<div class="vbar" id="vbar"><button class="ghost" data-act="vseek" data-v="-10" aria-label="تأخير ١٠ ثوانٍ">−١٠ث</button><button class="ghost" data-act="vseek" data-v="10" aria-label="تقديم ١٠ ثوانٍ">+١٠ث</button><label class="vrate">السرعة <select id="vrate" aria-label="سرعة التشغيل">${RATES.map(r=>`<option value="${r}" ${r===1?'selected':''}>${r}×</option>`).join('')}</select></label><button class="ghost" id="vauto" data-act="vauto" aria-pressed="${!!S.autoNext}">الدرس التالي تلقائيًا</button><span class="vpos muted" id="vpos"></span></div>`}
+function plKey(){return S.grade+'|'+V.lesson}
+function plSave(t,d){if(!PL||!(t>=0))return;const k=plKey();const done=d>0&&t/d>=0.9;if(t<3||done&&PL.ended)delete S.pos[k];else S.pos[k]=Math.floor(t);if(done&&!S.done[k]){S.done[k]=1;toast('أحسنت! تم تسجيل الدرس كمكتمل ✦');const la=document.getElementById('lact');if(la)la.innerHTML=lessonActs()}PL.lastSave=Date.now();save()}
+function plNext(){const f=findLesson(V.subj,V.lesson);const n=f&&f.unit.lessons[f.idx+1];if(S.autoNext&&n){go('lesson',{lesson:n.id})}}
+function plPos(){const e=document.getElementById('vpos');if(e&&PL)e.textContent=PL.t>0?fmtT(PL.t)+' / '+fmtT(PL.d):''}
+const fmtT=s=>{s=Math.max(0,Math.floor(s||0));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')}
+function initPlayer(){
+ PL=null;if(V.view!=='lesson')return;
+ const v=document.getElementById('vid'),fr=document.querySelector('.player.embed iframe');const k=plKey();
+ if(v){PL={kind:'file',el:v,t:0,d:0,lastSave:0,ended:false};
+  const r=S.pos[k];v.addEventListener('loadedmetadata',()=>{PL.d=v.duration;if(r&&r<v.duration-5)v.currentTime=r;plPos()});
+  v.addEventListener('timeupdate',()=>{PL.t=v.currentTime;PL.d=v.duration||PL.d;plPos();if(Date.now()-PL.lastSave>5000)plSave(v.currentTime,v.duration)});
+  v.addEventListener('pause',()=>plSave(v.currentTime,v.duration));
+  v.addEventListener('ended',()=>{PL.ended=true;plSave(v.duration,v.duration);plNext()});
+  v.addEventListener('error',()=>{const b=document.getElementById('vbar');if(b)b.insertAdjacentHTML('afterend','<div class="muted" id="verr" role="alert">تعذّر تشغيل الفيديو. تحقّق من الاتصال ثم <button class="ghost" data-act="vretry">أعد المحاولة</button></div>')});
+  return}
+ if(fr&&/enablejsapi=1/.test(fr.src)&&document.getElementById('vbar')){
+  const boot=()=>{try{PL={kind:'yt',lastSave:0,t:0,d:0,ended:false};
+   PL.yt=new YT.Player(fr,{events:{onReady:()=>{PL.d=PL.yt.getDuration();const r=S.pos[k];if(r&&r<PL.d-5)PL.yt.seekTo(r,true);PL.tick=setInterval(()=>{if(V.view!=='lesson'||!document.body.contains(fr)){clearInterval(PL.tick);return}try{PL.t=PL.yt.getCurrentTime();PL.d=PL.yt.getDuration()||PL.d;plPos();if(Date.now()-PL.lastSave>5000&&PL.yt.getPlayerState()===1)plSave(PL.t,PL.d)}catch(e){}},1000)},onStateChange:e=>{if(e.data===2)plSave(PL.yt.getCurrentTime(),PL.d);if(e.data===0){PL.ended=true;plSave(PL.d,PL.d);plNext()}}}})}catch(e){}};
+  if(window.YT&&YT.Player)boot();else{window.onYouTubeIframeAPIReady=boot;if(!document.getElementById('ytapi')){const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}}}
+}
+function plSeek(d){if(!PL)return;if(PL.kind==='file')PL.el.currentTime=Math.max(0,PL.el.currentTime+d);else if(PL.yt&&PL.yt.seekTo)PL.yt.seekTo(Math.max(0,PL.yt.getCurrentTime()+d),true)}
+function plRate(r){if(!PL)return;if(PL.kind==='file')PL.el.playbackRate=r;else if(PL.yt&&PL.yt.setPlaybackRate)PL.yt.setPlaybackRate(r)}
+
 /* ---------- render ---------- */
 function navItems(){const it=[['home','home','الرئيسية'],['subjects','grid','المواد'],['schedule','cal','جدولي'],['tests','quiz','اختباراتي'],['library','notes','مكتبتي']];if(isStaff())it.push(['dash','shield',isAdmin()?'الإدارة':'لوحتي']);it.push(['account','user','حسابي']);return it}
 function render(){
@@ -441,10 +469,12 @@ function render(){
  const tab={home:'home',subject:'home',lesson:'home',subjects:'subjects',schedule:'schedule',account:'account',dash:'dash',library:'library',tests:'tests'}[V.view];
  const items=navItems(),n=document.getElementById('nav');n.style.setProperty('--n',items.length);
  n.innerHTML=items.map(([v,i,t])=>`<button class="${tab===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t}</button>`).join('');
- i18n.apply(app);i18n.apply(n);
+ i18n.apply(app);i18n.apply(n);try{initPlayer()}catch(e){}
 }
 function softRender(){const a=document.activeElement;if(a&&document.getElementById('app').contains(a)&&a.matches('input,select,textarea'))return;render()}
-function go(view,extra){Object.assign(V,{view,confirm:null},extra||{});closeSheet();render();window.scrollTo(0,0)}
+function plFlush(){try{if(PL&&PL.kind==='file'&&PL.el)plSave(PL.el.currentTime,PL.el.duration);else if(PL&&PL.yt)plSave(PL.yt.getCurrentTime(),PL.d)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)plFlush()});
+function go(view,extra){plFlush();Object.assign(V,{view,confirm:null},extra||{});closeSheet();render();window.scrollTo(0,0)}
 function setGrade(g){S.grade=g;save();watchGrade(g);if(!isStaff()&&db&&ME&&ME.grade!==g){ME.grade=g;db.collection('users').doc(ME.uid).update({grade:g}).catch(e=>toast(errMsg(e)))}}
 
 document.addEventListener('input',e=>{if(e.target.id==='dq'){ADM.q=e.target.value;const pos=e.target.selectionStart;render();const i=document.getElementById('dq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(x){}}}});
@@ -485,6 +515,9 @@ document.addEventListener('click',async e=>{
   case 'grade':sheet(`<h2>${isStaff()?'اختر الصف':'صفي الدراسي'}</h2><p class="muted" style="margin:0">تتغيّر المواد والمحتوى حسب الصف</p><div class="grades">${GRADES.map(g=>`<button class="${g===S.grade?'on':''}" data-act="setG" data-v="${g}">${g}</button>`).join('')}</div>`);break;
   case 'setG':setGrade(+el.dataset.v);go('home');toast('تم التبديل إلى الصف '+S.grade);break;
   case 'toast':toast(el.dataset.m);break;
+  case 'vseek':plSeek(+el.dataset.v);break;
+  case 'vauto':S.autoNext=!S.autoNext;el.setAttribute('aria-pressed',S.autoNext);save();break;
+  case 'vretry':if(PL&&PL.el){const v=PL.el;v.load();const m=document.getElementById('verr');if(m)m.remove()}break;
   case 'lang':setLang(el.dataset.v);break;
   case 'skins':sheet(`<h2>ألوان المنصة ✦</h2><p class="muted" style="margin:0">اختر الثيم اللي يعجبك</p>${skinGrid()}`);break;
   case 'skin':{S.skin=el.dataset.v;save();applySkin();const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/3,34);document.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.skin));if(V.view==='account')render();break}
@@ -587,7 +620,7 @@ if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator
 /* ---------- firebase ---------- */
 async function pullProgress(){
  try{const d=await db.collection('progress').doc(ME.uid).get();if(!d.exists){save();return}
-  const p=d.data();Object.assign(S.done,p.done||{});Object.assign(S.marks,p.marks||{});if(Array.isArray(p.practiceLog)&&p.practiceLog.length&&!(S.practiceLog||[]).length)S.practiceLog=p.practiceLog;
+  const p=d.data();Object.assign(S.done,p.done||{});Object.assign(S.marks,p.marks||{});if(Array.isArray(p.practiceLog)&&p.practiceLog.length&&!(S.practiceLog||[]).length)S.practiceLog=p.practiceLog;if(p.pos&&typeof p.pos==='object')S.pos=Object.assign({},p.pos,S.pos||{});
   if(!S.last&&p.last)S.last=p.last;if(!S.schedule.length&&p.schedule)S.schedule=p.schedule;if(p.skin)S.skin=p.skin;
   if(isStaff()&&p.grade)S.grade=p.grade;
   applySkin();save();softRender();
@@ -633,3 +666,5 @@ function boot(){
  auth.onAuthStateChanged(onUser);
 }
 render();boot();
+
+document.addEventListener('change',e=>{if(e.target.id==='vrate')plRate(+e.target.value)});
