@@ -15,14 +15,14 @@ let AUTH='loading',ME=null,auth=null,db=null,unsubMe=null,unsubGrade={},PENDING=
 const CONTENT={},URLS={},URLS_LOADED={};
 let ADM={tab:'students',users:null,codes:null,progress:null,q:'',busy:false,codeFilter:'unused'};
 function localSkin(){try{return localStorage.getItem('durusi_skin')||'emerald'}catch(e){return 'emerald'}}
-function blankS(){return {grade:10,done:{},marks:{},last:null,schedule:[],skin:localSkin()}}
+function blankS(){return {grade:10,done:{},marks:{},last:null,schedule:[],practiceLog:[],skin:localSkin()}}
 let S=blankS();
 const LKEY=()=>'durusi_u_'+(ME?ME.uid:'anon');
 let syncT=null;
 const serverTs=()=>firebase.firestore.FieldValue.serverTimestamp();
 function save(){
  try{localStorage.setItem(LKEY(),JSON.stringify(S));localStorage.setItem('durusi_skin',S.skin||'emerald')}catch(e){}
- if(db&&ME){clearTimeout(syncT);syncT=setTimeout(()=>{db.collection('progress').doc(ME.uid).set({done:S.done,marks:S.marks,last:S.last||null,schedule:S.schedule,skin:S.skin||'emerald',grade:S.grade,updatedAt:serverTs()}).catch(()=>{})},1200)}
+ if(db&&ME){clearTimeout(syncT);syncT=setTimeout(()=>{db.collection('progress').doc(ME.uid).set({done:S.done,marks:S.marks,last:S.last||null,schedule:S.schedule,practiceLog:(S.practiceLog||[]).slice(-100),skin:S.skin||'emerald',grade:S.grade,updatedAt:serverTs()}).catch(()=>{})},1200)}
 }
 let V={view:'home',subj:null,sem:1,open:null,lesson:null,quiz:null,confirm:null,authMode:'login'};
 
@@ -386,7 +386,7 @@ function marksSheet(){
 }
 function quizSheet(){
  const Q=V.quiz; const bank=QB[V.subj]||QB.math;
- if(Q.i>=bank.length){sheet(`<h2>النتيجة</h2><div style="text-align:center;padding:20px 0"><div style="font:800 48px var(--display)">${Q.score}/${bank.length}</div><p class="muted">${Q.score===bank.length?'ممتاز! حافظ وفاهم 👏':Q.score>=bank.length/2?'جيد، راجع الأخطاء وحاول مرة أخرى':'راجع الدروس ثم أعد المحاولة'}</p></div><button class="btn primary" style="width:100%" data-act="quizRe">إعادة الاختبار</button>`);return}
+ if(Q.i>=bank.length){if(!Q.recorded){Q.recorded=true;if(!Array.isArray(S.practiceLog))S.practiceLog=[];S.practiceLog.push({grade:S.grade,subject:V.subj,score:Q.score,total:bank.length,at:new Date().toISOString()});save()}sheet(`<h2>النتيجة</h2><div style="text-align:center;padding:20px 0"><div style="font:800 48px var(--display)">${Q.score}/${bank.length}</div><p class="muted">${Q.score===bank.length?'ممتاز! حافظ وفاهم 👏':Q.score>=bank.length/2?'جيد، راجع الأخطاء وحاول مرة أخرى':'راجع الدروس ثم أعد المحاولة'}</p></div><button class="btn primary" style="width:100%" data-act="quizRe">إعادة الاختبار</button>`);return}
  const [q,opts,ans]=bank[Q.i]; if(!Q.order)Q.order=opts.map((_,i)=>i).sort(()=>Math.random()-.5);
  sheet(`<div class="row" style="justify-content:space-between"><h2>حافظ وفاهم؟</h2><span class="muted">${Q.i+1} / ${bank.length}</span></div><p style="font-weight:700;font-size:18px;margin:10px 0" dir="auto">${esc(q)}</p>
  ${Q.order.map(i=>`<button class="opt ${Q.pick!=null?(i===ans?'right':i===Q.pick?'wrong':''):''}" data-act="qpick" data-i="${i}" dir="auto">${esc(opts[i])}</button>`).join('')}
@@ -400,16 +400,33 @@ function lessonForm(l){
  <button class="btn primary" style="width:100%;margin-top:16px">حفظ</button></form>`);
 }
 
+
+function vLibrary(){
+ const filter=['all','pdf','saved'].includes(V.libraryFilter)?V.libraryFilter:'all';
+ const rows=subjectsFor(S.grade).flatMap(sid=>[1,2].flatMap(sem=>content(sid)[sem].flatMap(u=>u.lessons.filter(l=>l.type==='pdf'||S.marks[S.grade+'|'+l.id]).map(l=>({sid,sem,u,l})))));
+ const shown=rows.filter(x=>filter==='all'||(filter==='pdf'?x.l.type==='pdf':!!S.marks[S.grade+'|'+x.l.id]));
+ return `<section class="library-heading"><div class="journey-kicker">المصادر والمحفوظات · الصف ${S.grade}</div><h1>مكتبتي</h1><p class="muted">المذكرات والملفات والدروس المحفوظة من المحتوى الحالي.</p></section>
+ <div class="pro-filters" aria-label="تصفية المكتبة">${[['all','الكل'],['pdf','ملفات ومذكرات'],['saved','محفوظاتي']].map(([id,label])=>`<button class="ghost" data-act="libraryFilter" data-v="${id}" aria-pressed="${filter===id}">${label}</button>`).join('')}</div>
+ <div class="resource-index">${shown.length?shown.map(x=>`<button class="library-row resource-row" data-act="lesson" data-s="${x.sid}" data-id="${esc(x.l.id)}"><span class="library-symbol">${ic(x.l.type==='pdf'?'file':'mark')}</span><span class="library-copy"><b>${esc(x.l.title)}</b><small>${SUBJ[x.sid].name} · الفصل ${x.sem} · ${esc(x.u.title)}</small><small>${S.marks[S.grade+'|'+x.l.id]?'محفوظ':'مصدر تعليمي'}</small></span>${ic('chevL')}</button>`).join(''):'<p class="empty">لا توجد مصادر مطابقة.</p>'}</div>`;
+}
+function vTests(){
+ const subs=subjectsFor(S.grade).filter(s=>Array.isArray(QB[s])&&QB[s].length);
+ const records=(S.practiceLog||[]).filter(x=>x&&x.grade===S.grade&&SUBJ[x.subject]&&Number.isFinite(x.score)&&Number.isFinite(x.total)&&x.total>0).slice().reverse();
+ return `<section class="library-heading"><div class="journey-kicker">التدريب والتقويم</div><h1>اختباراتي</h1><p class="muted">تدريبات من بنك الأسئلة الحالي. ليست اختبارات رسمية للصف ولا قياسًا معتمدًا للإتقان.</p></section>
+ <h2 class="profile-section-title">ابدأ تدريبًا</h2><div class="resource-index">${subs.map(s=>`<button class="item" data-act="startPractice" data-s="${s}"><span class="library-symbol">${ic('quiz')}</span><span class="t"><b>${SUBJ[s].name}</b><small>${QB[s].length} أسئلة تدريبية</small></span>${ic('chevL')}</button>`).join('')||'<p class="empty">لا يوجد تدريب متاح.</p>'}</div>
+ <h2 class="profile-section-title">سجل المحاولات</h2><div class="resource-index">${records.length?records.map(x=>`<div class="practice-record"><div><b>${SUBJ[x.subject].name}</b><small>${esc(String(x.at||'').slice(0,10))}</small></div><strong>${x.score} / ${x.total}</strong></div>`).join(''):'<p class="empty">ستظهر نتائجك الفعلية بعد إنهاء جولة تدريب.</p>'}</div>`;
+}
+
 /* ---------- render ---------- */
-function navItems(){const it=[['home','home','الرئيسية'],['subjects','grid','المواد'],['schedule','cal','جدولي']];if(isStaff())it.push(['dash','shield',isAdmin()?'الإدارة':'لوحتي']);it.push(['account','user','حسابي']);return it}
+function navItems(){const it=[['home','home','الرئيسية'],['subjects','grid','المواد'],['schedule','cal','جدولي'],['tests','quiz','اختباراتي'],['library','notes','مكتبتي']];if(isStaff())it.push(['dash','shield',isAdmin()?'الإدارة':'لوحتي']);it.push(['account','user','حسابي']);return it}
 function render(){
  const app=document.getElementById('app'),nav=document.querySelector('.nav');
  if(AUTH!=='in'||!ME){app.innerHTML=vAuth();nav.hidden=true;return}
  nav.hidden=false;
  if(V.view==='dash'&&!isStaff())V.view='home';
- const map={home:vHome,subjects:vSubjects,subject:vSubject,lesson:vLesson,schedule:vSchedule,account:vAccount,dash:vDash};
+ const map={home:vHome,subjects:vSubjects,subject:vSubject,lesson:vLesson,schedule:vSchedule,account:vAccount,dash:vDash,library:vLibrary,tests:vTests};
  app.innerHTML=map[V.view]();
- const tab={home:'home',subject:'home',lesson:'home',subjects:'subjects',schedule:'schedule',account:'account',dash:'dash'}[V.view];
+ const tab={home:'home',subject:'home',lesson:'home',subjects:'subjects',schedule:'schedule',account:'account',dash:'dash',library:'library',tests:'tests'}[V.view];
  const items=navItems(),n=document.getElementById('nav');n.style.setProperty('--n',items.length);
  n.innerHTML=items.map(([v,i,t])=>`<button class="${tab===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t}</button>`).join('');
 }
@@ -447,6 +464,8 @@ document.addEventListener('click',async e=>{
   case 'marks':marksSheet();break;
   case 'quiz':case 'quizRe':V.quiz={i:0,score:0,pick:null};quizSheet();break;
   case 'qpick':{if(V.quiz.pick!=null)return;const i=+el.dataset.i;V.quiz.pick=i;if(i===(QB[sid]||QB.math)[V.quiz.i][2]){V.quiz.score++;burst(e.clientX,e.clientY,26)}quizSheet();break}
+  case 'libraryFilter':V.libraryFilter=el.dataset.v;render();break;
+  case 'startPractice':if(QB[el.dataset.s]){V.subj=el.dataset.s;V.quiz={i:0,score:0,pick:null};quizSheet()}break;
   case 'qnext':V.quiz.i++;V.quiz.pick=null;V.quiz.order=null;quizSheet();break;
   case 'tinfo':{const T=teacherOf(sid);sheet(`<h2>${esc(T.name)}</h2><p class="muted">معلم ${SUBJ[sid].name} – الصف ${S.grade}</p>${T.qual?`<div class="card"><b>المؤهل العلمي</b><p style="margin:4px 0 0">${esc(T.qual)}</p></div>`:''}`);break}
   case 'editT':{const T=teacherOf(sid);sheet(`<h2>بيانات المعلم</h2><form id="tf"><label for="tn">الاسم</label><input id="tn" value="${esc(T.name)}"><label for="tq">المؤهل العلمي</label><input id="tq" value="${esc(T.qual)}"><button class="btn primary" style="width:100%;margin-top:16px">حفظ</button></form>`);break}
@@ -552,7 +571,7 @@ if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator
 /* ---------- firebase ---------- */
 async function pullProgress(){
  try{const d=await db.collection('progress').doc(ME.uid).get();if(!d.exists){save();return}
-  const p=d.data();Object.assign(S.done,p.done||{});Object.assign(S.marks,p.marks||{});
+  const p=d.data();Object.assign(S.done,p.done||{});Object.assign(S.marks,p.marks||{});if(Array.isArray(p.practiceLog)&&p.practiceLog.length&&!(S.practiceLog||[]).length)S.practiceLog=p.practiceLog;
   if(!S.last&&p.last)S.last=p.last;if(!S.schedule.length&&p.schedule)S.schedule=p.schedule;if(p.skin)S.skin=p.skin;
   if(isStaff()&&p.grade)S.grade=p.grade;
   applySkin();save();softRender();

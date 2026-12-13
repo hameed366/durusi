@@ -233,3 +233,21 @@ body{transition:background-color .5s}
 .skin .dot::after{content:"✦";position:absolute;top:6px;right:9px;font-size:13px;color:#fff;opacity:.9}
 .skin[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft),0 0 22px var(--accent-glow)}
 @media (prefers-reduced-motion:reduce){.cont::after,.pill-btn{animation:none}.scard::after{display:none}}
+
+/* ===== مستوردة من Durosi-gpt 1.3.0: المكتبة والاختبارات ===== */
+.journey-kicker,.study-label{font-size:13px;font-weight:700;color:var(--accent-hi);margin-block-end:8px}
+.library-heading{padding-block:6px 20px}.library-heading h1{font-size:30px}
+.library-row{display:grid;grid-template-columns:26px 40px minmax(0,1fr) auto 18px;align-items:center;gap:10px;width:100%;text-align:start;padding:13px 4px;border-block-end:1px solid var(--line);min-height:78px}
+.library-row:hover{background:var(--accent-soft)}
+.library-number{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.library-symbol{display:grid;place-items:center;height:40px;width:40px;border:1px solid var(--line);color:var(--accent-hi);border-radius:8px;background:var(--panel)}
+.library-copy{min-width:0}.library-copy b,.library-copy small{display:block;overflow-wrap:anywhere}.library-copy small{color:var(--muted);font-size:13px}
+.library-progress{display:block;height:4px;background:var(--track);border-radius:3px;margin-top:7px}
+.library-percent{color:var(--accent-hi);font-size:13px;font-weight:700;white-space:nowrap}
+.library-row>svg{width:18px}
+.pro-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.pro-filters button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.resource-row{grid-template-columns:40px minmax(0,1fr) 18px}.resource-row .library-copy small{overflow-wrap:anywhere}.resource-index .item{border-radius:6px}
+.practice-record{display:flex;align-items:center;justify-content:space-between;gap:8px;border-block-end:1px solid var(--line);padding:14px 0}.practice-record small{display:block;color:var(--muted)}.practice-record strong{color:var(--accent-hi)}
+.profile-ledger{padding:18px 0 8px}.profile-ledger h2,.profile-section-title{font-size:19px}.profile-ledger>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-block-end:1px solid var(--line);padding:12px 0}.profile-ledger strong{color:var(--accent-hi);font-variant-numeric:tabular-nums}.profile-section-title{margin-top:24px;color:var(--soft)}
+.nav .in{grid-template-columns:repeat(var(--n,4),1fr)}.nav button{font-size:12px;min-width:0}
+.practice-record b{display:block}
