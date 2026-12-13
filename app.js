@@ -700,7 +700,8 @@ function boot(){
  try{auth.languageCode='ar'}catch(e){}
  try{db.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
- auth.onAuthStateChanged(onUser);
+ // يُسجَّل المستمع بعد تحميل modules.js وpdfimport.js (سباق ظهر في WebKit: loadPlatform غير معرّفة)
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>auth.onAuthStateChanged(onUser));else auth.onAuthStateChanged(onUser);
 }
 render();boot();
 
