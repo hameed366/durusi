@@ -2,6 +2,8 @@ name: preview-deploy
 # يدوي فقط. ينشر على Firebase Hosting لمشروع المعاينة durusi-preview (الخطة المجانية). لا يلمس الإنتاج ولا GitHub Pages.
 on:
   workflow_dispatch:
+  push:
+    branches: ['preview/**']  # يعمل فقط بعد توفّر أسرار بيئة preview؛ لا يلمس الإنتاج
 jobs:
   deploy:
     runs-on: ubuntu-latest

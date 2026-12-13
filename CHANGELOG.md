@@ -1,5 +1,10 @@
 # سجل التغييرات (فرع dev/phase1-admin-token، لم يُدمج)
 
+## 2026-12-13 (مرحلة التثبيت والتدقيق)
+- استيراد PDF محلي (PDF.js) وOCR محلي (tesseract.js)؛ أمان رمز ولي الأمر؛ تحقق progress؛ تقليل استهلاك Spark.
+- إصلاح سباق تحميل ظهر في WebKit؛ اختبارات Chromium/WebKit(iPhone/iPad) في Actions؛ قواعد 34، منطق 21.
+- وثائق: QUALITY_REPORT وBUILD_RELEASES.
+
 ## 2026-12-13 (مرحلة الملحقات)
 - مشغّل فيديو: سرعة، ±١٠ث، استئناف، إكمال ٩٠٪، التالي تلقائيًا، ملء الشاشة، جودات/ترجمة mp4، فصول زمنية، Vimeo عبر postMessage.
 - جدولة النشر محمية بقواعد Firestore (`request.time`)؛ إصلاح فقدان `publishAt` عند الحفظ.

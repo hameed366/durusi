@@ -455,9 +455,9 @@
    "evidence": "Playwright: جلسة كاملة 3/6 وتسجيل المحاولة"
   },
   {
-   "feature": "حسابات أولياء الأمور: ربط بكود مؤقت (٢٤ ساعة، مرة واحدة)",
-   "status": "IMPLEMENTED",
-   "evidence": "6 اختبارات قواعد PASS + Playwright (الربط والتقرير)"
+   "feature": "حسابات أولياء الأمور: ربط بكود مؤقت (٢٤ ساعة، مرة واحدة، مرتبط بمعرّف الطالب)",
+   "status": "IMPLEMENTED_UNVERIFIED_LIVE",
+   "evidence": "اختبارات قواعد 34/34 + e2e؛ لم يُختبر على Firebase حقيقي"
   },
   {
    "feature": "تقارير ولي الأمر: إنجاز/مشاهدة/اختبارات",
@@ -475,9 +475,9 @@
    "evidence": "Playwright أدوار admin/teacher"
   },
   {
-   "feature": "استيراد الكتب: نص → وحدات/دروس/فقرات مع مراجعة وتعديل",
+   "feature": "استيراد الكتب: نص أو PDF محليًا (PDF.js) مع OCR محلي → وحدات/دروس/فقرات ومراجعة",
    "status": "IMPLEMENTED",
-   "evidence": "Playwright + tests/logic؛ PDF غير مدعوم"
+   "evidence": "اختبارات e2e على Chromium وWebKit (PDF نصي وممسوح)؛ OCR يخطئ أحيانًا فالمراجعة إلزامية"
   },
   {
    "feature": "نسخة الطالب الاحتياطية: ربط بمعرّف الحساب + بصمة سلامة",
@@ -508,6 +508,26 @@
    "feature": "تطبيقات المتاجر",
    "status": "PARKED",
    "evidence": "قرار المالك: الموقع فقط الآن"
+  },
+  {
+   "feature": "تحقق شكل وثيقة progress في القواعد",
+   "status": "IMPLEMENTED",
+   "evidence": "اختبارات القواعد"
+  },
+  {
+   "feature": "تقليل استهلاك Spark (مزامنة بطيئة، بنك كسول، تخزين مؤقت للجدولة)",
+   "status": "IMPLEMENTED",
+   "evidence": "اختبارات منطق/متصفح؛ التقدير في QUALITY_REPORT"
+  },
+  {
+   "feature": "اختبارات WebKit لـ iPhone وiPad (Actions)",
+   "status": "IMPLEMENTED",
+   "evidence": "workflow e2e أخضر"
+  },
+  {
+   "feature": "إجراءات بناء IPA غير موقّع / APK / PWA",
+   "status": "PARTIAL",
+   "evidence": "موثّقة في BUILD_RELEASES.md ولم تُنفَّذ بموافقة المالك لاحقًا"
   }
  ]
 }
