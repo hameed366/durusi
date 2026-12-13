@@ -1,0 +1,16 @@
+{
+ "baseline_commit_main": "5e2a8919d794a72ad6913a6ff2b99dd47fcb71b7",
+ "note": "بصمات ملفات main قبل تعديلات Phase 1",
+ "files": {
+  "app.js": "d3444688b7372aaf1dd6ac00a5208001d46f02519a9f0493c4daf75dc7d34d45",
+  "data.js": "a13ce43f0ed2b427a21a59ce06fbfbd8beef44a548cf95a0aa25adcd968a99f1",
+  "styles.css": "2ad5fd7be2d9c68f80d4b3d23082da9b317e633b3e0faea9b005831321ad002c",
+  "index.html": "3d17c9f351adac75498ea712375edc4aab1452f095610ef27df2cc56e6847ed2",
+  "sw.js": "b350d4de0ff677e3f2215d68c4222a68fe879b70f335162828554d425f7d2f12",
+  "firestore.rules": "ba1a66f66f66cd7ca48cf26db059d6d0613b3fa834ece24f8351fd9bf687ceb6",
+  "manifest.json": "911619ed30c58223c89f852bede44ff4187c40aa093e470acfc15772d505fe90",
+  "content.json": "aaa59a4c0f144c6c38cbef2f96ade6177b196fd8f2a0d9a5ff53f6aacb17aaec",
+  "player.html": "d64c27e22e5930b9aaccfd83fd03816d6a62de408f0d62235301fbbc5e7bf17e",
+  "privacy.html": "f4c16785e1e93b87d609313eaec26feaf4709511606d800daddab6892a75a2c8"
+ }
+}

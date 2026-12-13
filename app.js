@@ -29,6 +29,11 @@ let V={view:'home',subj:null,sem:1,open:null,lesson:null,quiz:null,confirm:null,
 /* ---------- roles ---------- */
 const isAdmin=()=>!!ME&&!!ADMIN_EMAIL&&ME.email===ADMIN_EMAIL&&ME.verified;
 const isAdminEmail=()=>!!ME&&!!ADMIN_EMAIL&&ME.email===ADMIN_EMAIL;
+/* مزامنة رمز الدخول: قواعد Firestore تقرأ email_verified من الرمز نفسه، وقد يبقى قديمًا بعد التحقق من البريد */
+async function syncToken(){const u=auth&&auth.currentUser;if(!u)return false;
+ try{await u.reload();const r=await u.getIdTokenResult();if(u.emailVerified&&!r.claims.email_verified)await u.getIdToken(true);
+  if(ME)ME.verified=u.emailVerified;return true}catch(e){return false}}
+async function adminRetry(fn){try{return await fn()}catch(x){if(x&&x.code==='permission-denied'&&isAdminEmail()&&await syncToken())return await fn();throw x}}
 const isTeacher=()=>!!ME&&ME.role==='teacher';
 const isStaff=()=>isAdmin()||isTeacher();
 const subjectsFor=g=>g<=9?['islamic','arabic','english','quran','math','sci','social','computer']:['islamic','arabic','english','quran','computer','bio','phys','chem','math'];
@@ -512,8 +517,8 @@ document.addEventListener('submit',async e=>{
   }catch(x){busyBtn(f,false);showErr('terr',x.code==='auth/email-already-in-use'?'هذا الإيميل مسجّل. افتح حسابه من تبويب «الطلاب» وغيّر نوعه إلى معلم':errMsg(x))}return}
  if(f.id==='codeF'){const n=Math.max(1,Math.min(50,+$('cn')||1)),g=+$('cg'),dv=$('cx'),note=$('cnote');
   const expires=dv?firebase.firestore.Timestamp.fromDate(new Date(dv+'T23:59:59')):null;busyBtn(f,true);
-  try{const b=db.batch(),made=[];for(let i=0;i<n;i++){const id=newCode();made.push(id);b.set(db.collection('codes').doc(id),{grade:g,expires,note,usedBy:null,usedAt:null,createdAt:serverTs()})}
-   await b.commit();ADM.codes=made.map(id=>({id,grade:g,expires,note,usedBy:null})).concat(ADM.codes||[]);ADM.codeFilter='unused';render();toast(`تم توليد ${n} ${n>2&&n<11?'أكواد':'كود'}`)}
+  try{const made=[];for(let i=0;i<n;i++)made.push(newCode());
+   await adminRetry(()=>{const b=db.batch();made.forEach(id=>b.set(db.collection('codes').doc(id),{grade:g,expires,note,usedBy:null,usedAt:null,createdAt:serverTs()}));return b.commit()});ADM.codes=made.map(id=>({id,grade:g,expires,note,usedBy:null})).concat(ADM.codes||[]);ADM.codeFilter='unused';render();toast(`تم توليد ${n} ${n>2&&n<11?'أكواد':'كود'}`)}
   catch(x){toast(errMsg(x));busyBtn(f,false)}return}
  if(f.id==='uf'){const C=editable(sid);if(V.formU){C[V.sem].find(x=>x.id===V.formU).title=$('ut')}else{const id=`${sid}-c${Date.now()}`;C[V.sem].push({id,title:$('ut'),free:false,lessons:[]});V.open=id}V.formU=null;closeSheet();await commit(sid,C);return}
  if(f.id==='lf'){const C=editable(sid);const u=C[V.sem].find(x=>x.id===V.formL.u)||C[1].concat(C[2]).find(x=>x.id===V.formL.u);const data={title:$('lt'),type:$('ly'),dur:$('ld'),url:$('lu')};
@@ -565,6 +570,7 @@ function migrateOld(){try{const raw=localStorage.getItem('durusi_v1');if(!raw||l
 function onUser(u){
  resetData();
  if(!u){ME=null;AUTH='out';V.authMode='login';S=blankS();applySkin();closeSheet();render();return}
+ if((u.email||'').toLowerCase()===ADMIN_EMAIL)syncToken().then(()=>softRender());
  ME={uid:u.uid,email:(u.email||'').toLowerCase(),verified:!!u.emailVerified,name:'',role:'student',grade:10,active:false,activeUntil:null,accessGrade:0,subjects:[]};
  S=blankS();try{Object.assign(S,JSON.parse(localStorage.getItem(LKEY())||'{}'))}catch(e){}
  migrateOld();
