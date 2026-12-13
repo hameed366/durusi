@@ -366,10 +366,11 @@ function bookToContent(units,stamp){
  return units.map((u,i)=>({id:`${BKI.sid||'x'}-b${stamp}-u${i}`,title:u.title,free:true,lessons:u.lessons.map((l,j)=>{const body=l.paras.join('\n\n').slice(0,20000);return{id:`${BKI.sid||'x'}-b${stamp}-u${i}-l${j}`,title:l.title,type:'text',dur:Math.max(1,Math.round(body.split(/\s+/).length/150))+' د',url:'',body}})}))}
 function dashBooks(){
  const cks=staffCks();if(!cks.length)return '<div class="empty">لم يحدد لك المدير مواد بعد</div>';if(!cks.includes(BKI.ck))BKI.ck=cks.find(c=>c===ckeyG(S.grade,'math'))||cks.find(c=>parseCk(c).g===S.grade)||cks[0];
- if(!BKI.units)return `<div class="card"><b style="font-family:var(--display)">استيراد كتاب دراسي</b><div class="muted" style="font-size:14px;margin:4px 0 10px">الصق نص الكتاب أو اختر ملفًا نصيًا (.txt / .md). العناوين: «# الوحدة…» أو «الوحدة …» للوحدات، و«## …» أو «الدرس …» للدروس، وما عداها فقرات. تأكد أنك تملك حق استخدام المحتوى. ملفات PDF غير مدعومة هنا؛ انسخ النص منها.</div>
+ if(!BKI.units)return `<div class="card"><b style="font-family:var(--display)">استيراد كتاب دراسي</b><div class="muted" style="font-size:14px;margin:4px 0 10px">الصق نص الكتاب أو اختر ملفًا نصيًا (.txt / .md). العناوين: «# الوحدة…» أو «الوحدة …» للوحدات، و«## …» أو «الدرس …» للدروس، وما عداها فقرات. تأكد أنك تملك حق استخدام المحتوى. ملفات PDF تُقرأ محليًا على جهازك (لا تُرفع لأي خادم)، والكتب المصوّرة تُقرأ بالـ OCR.</div>
  <label for="bik" style="margin-top:0">الصف والمادة</label><select id="bik">${cks.map(ck=>{const q=parseCk(ck);return `<option value="${ck}" ${ck===BKI.ck?'selected':''}>الصف ${q.g} · ${SUBJ[q.sid]?SUBJ[q.sid].name:q.sid}</option>`}).join('')}</select>
  <label for="bit">النص</label><textarea id="bit" rows="8" dir="auto" placeholder="# الوحدة الأولى&#10;## الدرس الأول&#10;الفقرة الأولى…"></textarea><div class="muted" id="bimsg" role="alert" style="margin-top:6px">${esc(BKI.msg)}</div>
- <div class="actions"><label class="btn" for="bif" style="cursor:pointer">اختيار ملف</label><input id="bif" type="file" accept=".txt,.md,text/plain" hidden><button class="btn primary" data-act="bookParse">تقسيم</button></div></div>`;
+ ${typeof pdfPanel==='function'?pdfPanel():''}
+ <div class="actions"><label class="btn" for="bif" style="cursor:pointer">اختيار ملف</label><input id="bif" type="file" accept=".txt,.md,.pdf,text/plain,application/pdf" hidden><button class="btn primary" data-act="bookParse">تقسيم</button></div></div>`;
  const n=BKI.units.reduce((t,u)=>t+u.lessons.length,0);
  return `<div class="card"><b style="font-family:var(--display)">مراجعة التقسيم: ${BKI.units.length} وحدة · ${n} درسًا</b><div class="muted" style="font-size:13px">عدّل العناوين والفقرات ثم أضفها إلى الفصل الذي تختاره. تُضاف كوحدات جديدة ولا تحذف شيئًا موجودًا.</div>
  ${BKI.units.map((u,i)=>`<div class="card" style="margin-top:10px"><div class="row"><input data-bu="${i}" value="${esc(u.title)}" aria-label="عنوان الوحدة" dir="auto" style="flex:1"><button class="iconbtn" style="width:40px;height:40px" data-act="bookDelU" data-i="${i}" aria-label="حذف الوحدة">${ic('trash')}</button></div>
@@ -379,7 +380,7 @@ function dashBooks(){
  <div class="actions"><button class="btn primary" data-act="bookCommit">إضافة للمحتوى</button><button class="btn" data-act="bookReset">إلغاء</button></div></div>`}
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='bik'){BKI.ck=t.value}
- else if(t.id==='bif'&&t.files[0]){const f=t.files[0];if(f.size>2e6){BKI.msg='الملف كبير (الحد ٢ م.ب)';render();return}document.getElementById('bit').value=await f.text()}});
+ else if(t.id==='bif'&&t.files[0]){const f=t.files[0];t.value='';if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){BKI.ck=document.getElementById('bik').value;pdfOpen(f);return}if(f.size>2e6){BKI.msg='الملف كبير (الحد ٢ م.ب)';render();return}document.getElementById('bit').value=await f.text()}});
 document.addEventListener('input',e=>{const t=e.target;if(!BKI.units)return;
  if(t.dataset.bu!==undefined)BKI.units[+t.dataset.bu].title=t.value;
  else if(t.dataset.bl){const [i,j]=t.dataset.bl.split('.').map(Number);BKI.units[i].lessons[j].title=t.value}

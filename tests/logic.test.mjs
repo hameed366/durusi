@@ -13,6 +13,9 @@ const ctx = vm.createContext({
   ME: { subjects: ['g10_math'] }, isAdmin: () => false, SUBJ: {}, GRADES: [10], PL: null, V: {}, ADM: {}, console, URL,
 });
 vm.runInContext(embed + '\n' + mod.replace(/^const _vAccountBase.*$/m, ''), ctx);
+const pdfsrc = fs.readFileSync('pdfimport.js', 'utf8');
+ctx.siteLink = x => x; ctx.BKI = {}; ctx.render = () => {}; ctx.esc = s => s; ctx.sheet = () => {};
+vm.runInContext(pdfsrc, ctx);
 const f = n => ctx[n] || vm.runInContext(n, ctx);
 
 test('embedOf: يتعرّف على صيغ يوتيوب وVimeo وDrive وmp4 ويرفض غيرها', () => {
@@ -106,4 +109,30 @@ test('كود الربط: ٨ خانات من أبجدية بلا حروف ملت�
   const c = ctx.newParentCode ? ctx : null; // crypto غير متاح في vm → نمرّره
   ctx.crypto = globalThis.crypto; const code = f('newParentCode')();
   assert.match(code, /^[A-HJ-KM-NP-Z2-9]{8}$/); assert.notEqual(code, f('newParentCode')());
+});
+
+const IT = (s, x, y, h, w = 40) => ({ str: s, transform: [h, 0, 0, h, x, y], height: h, width: w });
+test('PDF: صفوف عربية تُرتَّب يمين→يسار وتُدمج الكلمات في سطر واحد', () => {
+  const r = f('pdfRows')([IT('الأولى', 300, 700, 12), IT('الوحدة', 400, 700, 12), IT('نص', 300, 650, 12)], 800);
+  assert.equal(r.length, 2); assert.equal(r[0].text, 'الوحدة الأولى'); assert.equal(r[0].ar, true);
+});
+test('PDF: صفوف لاتينية تُرتَّب يسار→يمين', () => {
+  const r = f('pdfRows')([IT('World', 100, 700, 12, 30), IT('Hello', 40, 700, 12, 30)], 800);
+  assert.equal(r[0].text, 'Hello World');
+});
+test('PDF: العناوين بحجم الخط (# وحدة، ## درس) وفقرات بالفراغ، وحذف رقم الصفحة', () => {
+  const rows = [{ y: 750, h: 30, text: 'الوحدة الأولى' }, { y: 700, h: 20, text: 'الدرس الأول' }, { y: 660, h: 12, text: 'فقرة أولى سطر 1.' }, { y: 646, h: 12, text: 'سطر 2.' }, { y: 600, h: 12, text: 'فقرة ثانية.' }, { y: 20, h: 10, text: '٢٣' }];
+  const md = f('rowsToMarkup')([{ rows, H: 800 }]);
+  assert.equal(md.split('\n').filter(Boolean).join('|'), '# الوحدة الأولى|## الدرس الأول|فقرة أولى سطر 1.|سطر 2.|فقرة ثانية.');
+});
+test('PDF: كشف الصفحات المصوّرة/المفككة', () => {
+  const q = f('pdfTextQuality'); assert.equal(q(''), 'empty'); assert.equal(q('عدد قليل'), 'empty');
+  assert.equal(q('هذا نص عربي طويل بما يكفي ليعدّ نصًا صالحًا للاستخراج من الكتاب'), 'ok');
+  assert.equal(q('ﻻﻷﻹﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑﺎﺑ'), 'visual');
+});
+test('PDF: تطبيع أشكال العرض وإلصاق التشكيل', () => {
+  assert.equal(f('normPdfText')('ﺍﻟﻮﺣﺪﺓ'), 'الوحدة'); assert.equal(f('normPdfText')('صي ًفا'), 'صيًفا');
+});
+test('PDF: الحدود الأمنية الثابتة', () => {
+  assert.ok(pdfsrc.includes('isEvalSupported:false')); assert.ok(f('PDFLIM').bytes <= 100e6 && f('PDFLIM').pages <= 600);
 });
