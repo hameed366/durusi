@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, addDoc, collection, updateDoc, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, addDoc, collection, updateDoc, deleteDoc, query, where, writeBatch, Timestamp } from 'firebase/firestore';
 
 const ADMIN = 'aboabd366@gmail.com';
 let env;
@@ -64,4 +64,115 @@ test('روابط الوحدات المدفوعة: الطالب غير المفع
 test('تقدّم الطالب خاص به', async () => {
   await assertSucceeds(setDoc(doc(ctx('p1', 'p1@example.com', true), 'progress/p1'), { done: {} }));
   await assertFails(getDoc(doc(ctx('p2', 'p2@example.com', true), 'progress/p1')));
+});
+
+// ===== جدولة النشر بالقواعد (request.time) =====
+const FUT = () => Timestamp.fromMillis(Date.now() + 3600e3), PAST = () => Timestamp.fromMillis(Date.now() - 3600e3);
+const mkUser = (uid, extra = {}) => seed((d) => setDoc(doc(d, 'users/' + uid), { name: uid, email: uid + '@x.com', grade: 10, role: 'student', active: false, ...extra }));
+test('الدرس المجدول: الطالب لا يقرأه قبل الموعد ويقرأه بعده (درس في وحدة مجانية)', async () => {
+  await mkUser('p1');
+  await seed((d) => setDoc(doc(d, 'content/g10_math/lessons/early'), { unit: 'u1', free: true, publishAt: FUT(), url: 'https://youtu.be/x' }));
+  await seed((d) => setDoc(doc(d, 'content/g10_math/lessons/late'), { unit: 'u1', free: true, publishAt: PAST(), url: 'https://youtu.be/y' }));
+  const db = ctx('p1', 'p1@x.com', true);
+  await assertFails(getDoc(doc(db, 'content/g10_math/lessons/early')));
+  await assertSucceeds(getDoc(doc(db, 'content/g10_math/lessons/late')));
+});
+test('الاستعلام: where(publishAt <= الآن) ينجح، والاستعلام المفتوح يُرفض', async () => {
+  const db = ctx('p1', 'p1@x.com', true);
+  await assertSucceeds(getDocs(query(collection(db, 'content/g10_math/lessons'), where('publishAt', '<=', Timestamp.now()))));
+  await assertFails(getDocs(collection(db, 'content/g10_math/lessons')));
+});
+test('درس مجدول في وحدة مدفوعة: غير المشترك مرفوض حتى بعد الموعد، والمشترك مقبول', async () => {
+  await mkUser('p2'); await mkUser('p3', { active: true });
+  await seed((d) => setDoc(doc(d, 'content/g10_math/lessons/paid'), { unit: 'u2', free: false, publishAt: PAST(), url: 'https://youtu.be/z' }));
+  await assertFails(getDoc(doc(ctx('p2', 'p2@x.com', true), 'content/g10_math/lessons/paid')));
+  await assertSucceeds(getDoc(doc(ctx('p3', 'p3@x.com', true), 'content/g10_math/lessons/paid')));
+});
+test('المعلّم صاحب المادة والمدير يقرآن المجدول قبل الموعد؛ معلّم مادة أخرى لا يكتب', async () => {
+  await mkUser('t1', { role: 'teacher', subjects: ['g10_math'] }); await mkUser('t2', { role: 'teacher', subjects: ['g10_arabic'] });
+  await assertSucceeds(getDoc(doc(ctx('t1', 't1@x.com', true), 'content/g10_math/lessons/early')));
+  await assertSucceeds(getDoc(doc(ctx('a1', ADMIN, true), 'content/g10_math/lessons/early')));
+  await assertSucceeds(setDoc(doc(ctx('t1', 't1@x.com', true), 'content/g10_math/lessons/n1'), { unit: 'u1', free: true, publishAt: FUT(), url: 'https://v.com/a.mp4' }));
+  await assertFails(setDoc(doc(ctx('t2', 't2@x.com', true), 'content/g10_math/lessons/n2'), { unit: 'u1', free: true, publishAt: FUT(), url: 'x' }));
+});
+test('الطالب لا يكتب درسًا ولا يغيّر publishAt', async () => {
+  const db = ctx('p1', 'p1@x.com', true);
+  await assertFails(setDoc(doc(db, 'content/g10_math/lessons/hack'), { unit: 'u1', free: true, publishAt: PAST(), url: 'x' }));
+  await assertFails(updateDoc(doc(db, 'content/g10_math/lessons/late'), { publishAt: PAST() }));
+});
+test('publishAt بغير نوع timestamp يُرفض عند الكتابة', async () => {
+  await assertFails(setDoc(doc(ctx('t1', 't1@x.com', true), 'content/g10_math/lessons/bad'), { unit: 'u1', free: true, publishAt: 'غدًا', url: 'x' }));
+});
+// ===== وضع المنصة =====
+test('وضع المنصة: المدير فقط يغيّره وبقيم صحيحة', async () => {
+  await assertSucceeds(setDoc(doc(ctx('a1', ADMIN, true), 'settings/platform'), { mode: 'free' }));
+  await assertFails(setDoc(doc(ctx('a1', ADMIN, true), 'settings/platform'), { mode: 'bogus' }));
+  await assertFails(setDoc(doc(ctx('p1', 'p1@x.com', true), 'settings/platform'), { mode: 'free' }));
+});
+test('وضع free: غير المشترك يقرأ روابط الوحدات المدفوعة والدرس المنشور، وhybrid يمنعه', async () => {
+  await seed((d) => setDoc(doc(d, 'content/g10_math/secure/urls'), { urls: { a: 'https://y' } }));
+  await seed((d) => setDoc(doc(d, 'settings/platform'), { mode: 'free' }));
+  await assertSucceeds(getDoc(doc(ctx('p2', 'p2@x.com', true), 'content/g10_math/secure/urls')));
+  await assertSucceeds(getDoc(doc(ctx('p2', 'p2@x.com', true), 'content/g10_math/lessons/paid')));
+  await assertFails(getDoc(doc(ctx('p2', 'p2@x.com', true), 'content/g10_math/lessons/early')));
+  await seed((d) => setDoc(doc(d, 'settings/platform'), { mode: 'hybrid' }));
+  await assertFails(getDoc(doc(ctx('p2', 'p2@x.com', true), 'content/g10_math/secure/urls')));
+});
+// ===== بنك الأسئلة =====
+const Q = (o = {}) => ({ q: 'ما ٢+٢؟', options: ['٣', '٤'], answer: 1, difficulty: 'easy', explain: '', country: 'KW', curriculum: 'MOE', grade: 10, semester: 1, subject: 'math', unit: 'u1', lesson: 'l1', ...o });
+test('بنك الأسئلة: المعلّم يضيف سؤالًا صحيحًا ويُرفض غير الصحيح', async () => {
+  const db = ctx('t1', 't1@x.com', true);
+  await assertSucceeds(setDoc(doc(db, 'content/g10_math/bank/q1'), Q()));
+  await assertFails(setDoc(doc(db, 'content/g10_math/bank/q2'), Q({ answer: 5 })));
+  await assertFails(setDoc(doc(db, 'content/g10_math/bank/q3'), Q({ difficulty: 'impossible' })));
+  await assertFails(setDoc(doc(db, 'content/g10_math/bank/q4'), Q({ options: ['واحد'] })));
+});
+test('بنك الأسئلة: الطالب يقرأ ولا يكتب، ومعلّم مادة أخرى لا يكتب', async () => {
+  await assertSucceeds(getDoc(doc(ctx('p1', 'p1@x.com', true), 'content/g10_math/bank/q1')));
+  await assertFails(setDoc(doc(ctx('p1', 'p1@x.com', true), 'content/g10_math/bank/q9'), Q()));
+  await assertFails(setDoc(doc(ctx('t2', 't2@x.com', true), 'content/g10_math/bank/q9'), Q()));
+});
+// ===== أولياء الأمور =====
+const PC = (o = {}) => ({ studentUid: 'p1', used: false, usedBy: null, createdAt: Timestamp.now(), expires: Timestamp.fromMillis(Date.now() + 3600e3), ...o });
+async function link(parentUid, code, student) {
+  const db = ctx(parentUid, parentUid + '@x.com', true), b = writeBatch(db);
+  b.update(doc(db, 'parentCodes/' + code), { used: true, usedBy: parentUid });
+  b.set(doc(db, 'links/' + parentUid + '_' + student), { parent: parentUid, student, code, createdAt: Timestamp.now() });
+  return b.commit();
+}
+test('ولي الأمر: الطالب يُنشئ كودًا لنفسه فقط', async () => {
+  await mkUser('par1', { role: 'parent' }); await mkUser('par2', { role: 'parent' });
+  await assertSucceeds(setDoc(doc(ctx('p1', 'p1@x.com', true), 'parentCodes/PC1'), PC()));
+  await assertFails(setDoc(doc(ctx('p1', 'p1@x.com', true), 'parentCodes/PC2'), PC({ studentUid: 'p2' })));
+  await assertFails(setDoc(doc(ctx('p1', 'p1@x.com', true), 'parentCodes/PC3'), PC({ expires: Timestamp.fromMillis(Date.now() + 30 * 86400e3) })));
+});
+test('ولي الأمر: الربط ناجح بكود صالح، ومرة واحدة فقط', async () => {
+  await assertSucceeds(link('par1', 'PC1', 'p1'));
+  await assertFails(link('par2', 'PC1', 'p1'));
+});
+test('ولي الأمر: كود منتهٍ أو لطالب آخر أو بدون تحديث الكود يُرفض', async () => {
+  await seed((d) => setDoc(doc(d, 'parentCodes/OLD'), PC({ expires: Timestamp.fromMillis(Date.now() - 1000) })));
+  await seed((d) => setDoc(doc(d, 'parentCodes/PC9'), PC({ studentUid: 'p2' })));
+  await assertFails(link('par2', 'OLD', 'p1'));
+  await assertFails(link('par2', 'PC9', 'p1'));
+  await seed((d) => setDoc(doc(d, 'parentCodes/PC8'), PC()));
+  await assertFails(setDoc(doc(ctx('par2', 'par2@x.com', true), 'links/par2_p1'), { parent: 'par2', student: 'p1', code: 'PC8', createdAt: Timestamp.now() }));
+});
+test('ولي الأمر المرتبط يقرأ تقدّم ابنه وبياناته فقط؛ غير المرتبط لا يقرأ', async () => {
+  await seed((d) => setDoc(doc(d, 'progress/p1'), { done: { '10|l1': 1 } }));
+  await seed((d) => setDoc(doc(d, 'progress/p2'), { done: {} })); await mkUser('p2');
+  await assertSucceeds(getDoc(doc(ctx('par1', 'par1@x.com', true), 'progress/p1')));
+  await assertSucceeds(getDoc(doc(ctx('par1', 'par1@x.com', true), 'users/p1')));
+  await assertFails(getDoc(doc(ctx('par1', 'par1@x.com', true), 'progress/p2')));
+  await assertFails(getDoc(doc(ctx('par2', 'par2@x.com', true), 'progress/p1')));
+});
+test('ولي الأمر لا يكتب في تقدّم الابن؛ والطالب يقطع الربط', async () => {
+  await assertFails(setDoc(doc(ctx('par1', 'par1@x.com', true), 'progress/p1'), { done: {} }));
+  await assertSucceeds(deleteDoc(doc(ctx('p1', 'p1@x.com', true), 'links/par1_p1')));
+  await assertFails(getDoc(doc(ctx('par1', 'par1@x.com', true), 'progress/p1')));
+});
+test('الطالب لا يسجّل نفسه معلّمًا؛ ويستطيع التسجيل ولي أمر', async () => {
+  const db = ctx('np', 'np@x.com', false);
+  await assertFails(setDoc(doc(db, 'users/np'), { name: 'x', email: 'np@x.com', grade: 10, role: 'teacher', active: false, createdAt: Timestamp.now() }));
+  await assertSucceeds(setDoc(doc(db, 'users/np'), { name: 'x', email: 'np@x.com', grade: 10, role: 'parent', active: false, createdAt: Timestamp.now() }));
 });

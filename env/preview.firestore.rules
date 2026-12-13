@@ -30,11 +30,25 @@ service cloud.firestore {
         && d.activeUntil == c.get('expires', null) && d.accessGrade == c.get('grade', 0);
     }
 
+    // ===== وضع المنصة: free | hybrid | paid (الافتراضي hybrid = السلوك السابق) =====
+    function platformMode() {
+      return exists(/databases/$(database)/documents/settings/platform)
+        ? get(/databases/$(database)/documents/settings/platform).data.get('mode', 'hybrid') : 'hybrid';
+    }
+    function isParentOf(sid) { return signedIn() && exists(/databases/$(database)/documents/links/$(request.auth.uid + '_' + sid)); }
+    function validQ(d) {
+      return d.q is string && d.q.size() > 0 && d.q.size() <= 1000
+        && d.options is list && d.options.size() >= 2 && d.options.size() <= 6
+        && d.answer is int && d.answer >= 0 && d.answer < d.options.size()
+        && d.difficulty in ['easy', 'medium', 'hard']
+        && d.get('explain', '') is string;
+    }
+
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff() || isParentOf(uid));
       allow create: if isAdmin() || (signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'email', 'grade', 'role', 'active', 'createdAt'])
-        && request.resource.data.role == 'student' && request.resource.data.active == false);
+        && request.resource.data.role in ['student', 'parent'] && request.resource.data.active == false);
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid && (
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'grade'])
         || redeemOk(uid)));
@@ -53,13 +67,57 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isAdmin() || teaches(ck);
       match /secure/{doc} {
-        allow read: if isStaff() || activeFor(ck);
+        allow read: if isStaff() || activeFor(ck) || (signedIn() && platformMode() == 'free');
         allow write: if isAdmin() || teaches(ck);
+      }
+      // روابط الدروس المجدولة: لا تُقرأ قبل publishAt (request.time) إلا للمعلّم/المدير
+      match /lessons/{lid} {
+        allow read: if isStaff() || (signedIn() && resource.data.publishAt <= request.time
+          && (platformMode() == 'free' || resource.data.free == true || activeFor(ck)));
+        allow write: if (isAdmin() || teaches(ck)) && request.resource.data.publishAt is timestamp
+          && request.resource.data.url is string && request.resource.data.url.size() <= 2000
+          && request.resource.data.free is bool;
+        allow delete: if isAdmin() || teaches(ck);
+      }
+      // بنك الأسئلة (للتدريب الذاتي، ليس للاختبارات الرسمية: الإجابة تُقرأ من العميل)
+      match /bank/{qid} {
+        allow read: if signedIn();
+        allow create, update: if (isAdmin() || teaches(ck)) && validQ(request.resource.data);
+        allow delete: if isAdmin() || teaches(ck);
       }
     }
 
+    match /settings/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin() && (doc != 'platform' || request.resource.data.get('mode', 'hybrid') in ['free', 'hybrid', 'paid']);
+    }
+
+    // ربط ولي الأمر: الطالب يُنشئ كودًا مؤقتًا، وولي الأمر يستخدمه مرة واحدة
+    match /parentCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.studentUid == request.auth.uid
+        && request.resource.data.used == false && request.resource.data.expires > request.time
+        && request.resource.data.expires < request.time + duration.value(2, 'd');
+      allow list: if signedIn() && resource.data.studentUid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.studentUid == request.auth.uid;
+      allow update: if signedIn() && resource.data.used == false && resource.data.expires > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy'])
+        && request.resource.data.used == true && request.resource.data.usedBy == request.auth.uid;
+    }
+    match /links/{lid} {
+      allow read: if signedIn() && (resource.data.parent == request.auth.uid
+        || resource.data.student == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.parent == request.auth.uid
+        && lid == request.auth.uid + '_' + request.resource.data.student
+        && get(/databases/$(database)/documents/parentCodes/$(request.resource.data.code)).data.studentUid == request.resource.data.student
+        && get(/databases/$(database)/documents/parentCodes/$(request.resource.data.code)).data.used == false
+        && get(/databases/$(database)/documents/parentCodes/$(request.resource.data.code)).data.expires > request.time
+        && getAfter(/databases/$(database)/documents/parentCodes/$(request.resource.data.code)).data.usedBy == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.parent == request.auth.uid || resource.data.student == request.auth.uid || isAdmin());
+    }
+
     match /progress/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff() || isParentOf(uid));
       allow write: if signedIn() && request.auth.uid == uid;
     }
   }
